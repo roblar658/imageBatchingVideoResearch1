@@ -1,7 +1,8 @@
 """
-Laster nøyaktig de samme 6 videokildene (3 AI-naturvideoer + 3 prosedyrelle testscener)
-fra C:/dev/delta_huffman_video_natur slik at 8/16/32/64-bit eksperimentene er 100 %
-sammenlignbare med originalprosjektet.
+Laster de 6 videokildene (3 AI-naturvideoer + 3 prosedyrelle testscener).
+Bruker lokal `video/generator.py` (og `videos/*.dhclip`) som standard slik at
+repoet kan kjøres 100 % frittstående uten eksterne stier, med valgfri overstyring
+via miljøvariabelen `DH_VIDEO_SOURCE_REPO`.
 """
 
 from __future__ import annotations
@@ -10,19 +11,19 @@ import importlib.util
 import os
 from typing import Dict, List, Tuple
 
-SOURCE_REPO = os.environ.get("DH_VIDEO_SOURCE_REPO", r"C:\dev\delta_huffman_video_natur")
-_GEN_PATH = os.path.join(SOURCE_REPO, "video", "generator.py")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ENV_REPO = os.environ.get("DH_VIDEO_SOURCE_REPO")
 
-if not os.path.exists(_GEN_PATH):
-    raise FileNotFoundError(
-        f"Fant ikke videogenerator på {_GEN_PATH}. Sett DH_VIDEO_SOURCE_REPO ved behov."
-    )
+if _ENV_REPO and os.path.exists(os.path.join(_ENV_REPO, "video", "generator.py")):
+    _gen_path = os.path.join(_ENV_REPO, "video", "generator.py")
+    _spec = importlib.util.spec_from_file_location("_ext_video_generator", _gen_path)
+    assert _spec is not None and _spec.loader is not None
+    _mod = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+else:
+    from video import generator as _mod  # type: ignore[no-redef]
 
-_spec = importlib.util.spec_from_file_location("_orig_video_generator", _GEN_PATH)
-assert _spec is not None and _spec.loader is not None
-_mod = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_mod)
-
+DEFAULT_PRESET: str = _mod.DEFAULT_PRESET
 SCENE_PRESETS: Dict[str, str] = dict(_mod.SCENE_PRESETS)
 PRESET_KEYS: List[str] = [
     "natur_nordlys",

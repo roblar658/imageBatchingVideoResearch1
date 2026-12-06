@@ -38,7 +38,7 @@ Med $`L_{\max} = 20`$ ($`2^{20} = 1\,048\,576`$) for 16-, 32- og 64-bit oppnås 
 
 ## 2. Eksperimentoppsett og varianter
 
-- **Videoer:** Alle 6 presets lastes dynamisk fra `C:\dev\delta_huffman_video_natur` via `video/loader.py` (`natur_nordlys`, `natur_fossefall`, `natur_solnedgang`, `dynamisk`, `rolig`, `stress`).
+- **Videoer:** Alle 6 presets følger nå med **frittstående** i repoet via `video/generator.py` og `videos/*.dhclip` (`natur_nordlys`, `natur_fossefall`, `natur_solnedgang`, `dynamisk`, `rolig`, `stress`; valgfri overstyring via `DH_VIDEO_SOURCE_REPO`). Du kan også åpne egne `.dhclip`/`.mp4`/`.gif`-filer i GUI-et.
 - **Lengde:** **88 bilder** per kjøring ($`3\,244\,032`$ bytes = `3.09 MiB` rådata) — eksakt delelig med $`1, 2, 4, 8`$ (`88, 44, 22, 11` fulle batches). I tillegg kjøres en 90-bilders kontroll (`tail_check_90`) på `natur_solnedgang` for delvise slutt-batches.
 - **EMA-stabilitet:** `stability = 0.35`.
 - **Tre varianter (totalt $`3 \times 6 \times 4 = 72`$ TCP-kjøringer):**
@@ -173,6 +173,10 @@ Med $`L_{\max} = 20`$ ($`2^{20} = 1\,048\,576`$) for 16-, 32- og 64-bit oppnås 
 
 ```text
 C:\dev\delta_huffman_video_batch\
+├── main.py                   # Kjørbart hovedprogram (Tkinter GUI + CLI --no-gui / --compare)
+├── gui/
+│   ├── __init__.py
+│   └── app.py                # To-fase mørkt Tkinter GUI (live video -> oppsummering + 4-veis cmp)
 ├── codec/
 │   ├── __init__.py
 │   ├── batch_huffman.py      # Bit-pakking, sparse kanonisk Huffman (L_max=15/20), varint-gap/delta, escape
@@ -182,7 +186,12 @@ C:\dev\delta_huffman_video_batch\
 │   └── stream_nodes.py       # Lokal TCP server/klient, telemetri og anomalideteksjon
 ├── video/
 │   ├── __init__.py
-│   └── loader.py             # Laster presets fra C:\dev\delta_huffman_video_natur (DH_VIDEO_SOURCE_REPO)
+│   ├── generator.py          # Videokilder (innebygde .dhclip, testscener, egne filer, PPM/diff)
+│   └── loader.py             # Frittstående preset-laster (valgfri DH_VIDEO_SOURCE_REPO)
+├── videos/
+│   ├── 01_nordlys_fjord.dhclip
+│   ├── 02_fossefall_skog.dhclip
+│   └── 03_solnedgang_hav.dhclip
 ├── results/
 │   ├── experiment_results.json
 │   ├── summary.csv
@@ -204,14 +213,29 @@ C:\dev\delta_huffman_video_batch\
 ### Kjør selv (PowerShell)
 
 ```powershell
-# 1. Kjør enhets- og TCP-roundtrip-tester (8/16/32/64-bit + delvise batches)
+# 1. Start kjørbart Tkinter GUI (Fase 1: ren live TCP-video -> Fase 2: oppsummering, byte-lanes & grafer)
+python main.py
+python main.py --preset natur_solnedgang --bits 16 --escape
+python main.py --preset rolig --bits 64
+
+# 2. Kjør rett i terminal (uten GUI) eller sammenlign 8/16/32/64 bit side om side
+python main.py --no-gui --preset natur_nordlys --bits 16 --escape
+python main.py --no-gui --preset natur_solnedgang --compare
+
+# 3. Kjør enhets- og TCP-roundtrip-tester (8/16/32/64-bit + delvise batches)
 python test_batch_codec.py
 
-# 2. Kjør full eksperimentsuite (88 bilder, 72 TCP-kjøringer + 90-bilders hale-sjekk)
+# 4. Kjør full eksperimentsuite (88 bilder, 72 TCP-kjøringer + 90-bilders hale-sjekk)
 python -u run_experiments.py --frames 88
 
-# 3. Regenerer alle 4 diagrammer
+# 5. Regenerer diagrammer (norsk og engelsk)
 python plot_results.py
+python plot_results_en.py
 ```
+
+GUI-et har samme to-fase flyt som originalprosjektet (`Fase 1`: kun video under ekte TCP-strømming; `Fase 2`: 6 KPI-kort, oppsummeringssøyler, Server vs. Klient bildevisning med piksel-diff, `Topp:`-rullegardin og 3 klikkbare highlight-grafer), utvidet med:
+- **Batch-bredde-velger (`8 / 16 / 32 / 64 bit`)** og **`Escape singletons (count < 2)`**
+- **Klikkbar byte-lane-stripe** (`F0..Fk-1`, inkl. `0x00`-padding på delvise slutt-batches)
+- **Live 4-veis sammenligningsvindu (`⚡ Sammenlign 8/16/32/64`)** med tabell, søylediagram og 1-klikk start av valgt bit-bredde
 
 Alle råtall ligger i `results/summary.csv` og `results/experiment_results.json`.
