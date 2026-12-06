@@ -1,0 +1,1075 @@
+\documentclass[conference,a4paper]{IEEEtran}
+
+% XeTeX / Tectonic UTF-8 + IEEE Times-compatible typography (reproducible OpenType)
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[
+    Extension = .otf,
+    UprightFont = *-regular,
+    BoldFont = *-bold,
+    ItalicFont = *-italic,
+    BoldItalicFont = *-bolditalic,
+  ]
+  \setsansfont{texgyreheros}[
+    Extension = .otf,
+    UprightFont = *-regular,
+    BoldFont = *-bold,
+    ItalicFont = *-italic,
+    BoldItalicFont = *-bolditalic,
+    Scale = MatchLowercase,
+  ]
+  \setmonofont{texgyrecursor}[
+    Extension = .otf,
+    UprightFont = *-regular,
+    BoldFont = *-bold,
+    ItalicFont = *-italic,
+    BoldItalicFont = *-bolditalic,
+    Scale = 0.85,
+  ]
+\else
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{newtxtext}
+\fi
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{caption}
+\usepackage[hidelinks,
+  pdftitle={Multi-Frame Bit-Lane Batching in Delta-Canonical Huffman Video Coding: Mathematical Analysis of 8-, 16-, 32-, and 64-Bit Symbol Alphabets},
+  pdfauthor={Gemini, AI made by Google},
+  pdfsubject={IEEE Technical Report: Mathematical Theory and Experimental Evaluation of Batch-DCH (8/16/32/64-bit)}
+]{hyperref}
+
+% Standard IEEE caption styles (override babel english defaults)
+\addto\captionsenglish{%
+  \renewcommand{\figurename}{Fig.}%
+  \renewcommand{\tablename}{TABLE}%
+}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{TABLE}
+\captionsetup[figure]{font=footnotesize,labelfont=bf,labelsep=period,justification=justified,singlelinecheck=false}
+\captionsetup[table]{font=footnotesize,labelfont=sc,labelsep=newline,justification=centering,textfont=sc}
+\emergencystretch=1.6em
+
+% Theorem, lemma, and remark environments
+\newtheoremstyle{ieeestyle}{4pt}{4pt}{\itshape}{}{\bfseries}{.}{0.5em}{}
+\theoremstyle{ieeestyle}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+% Colors for subtle borders and manuscript running header
+\definecolor{figborder}{HTML}{2D3F63}
+\definecolor{hdrgray}{HTML}{475569}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\fontsize{7.4}{9}\selectfont\color{hdrgray}\textit{IEEE Technical Report --- Multi-Frame Bit-Lane Batching in Delta-Canonical Huffman Coding}}
+\fancyhead[R]{\fontsize{7.4}{9}\selectfont\color{hdrgray}Gemini, AI made by Google}
+\fancyfoot[C]{\fontsize{8}{10}\selectfont\color{hdrgray}\thepage}
+
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\fontsize{8}{10}\selectfont\color{hdrgray}\thepage}
+}
+
+\newcommand{\framedfig}[2][0.99\textwidth]{%
+  \fboxsep=1.4pt\fboxrule=0.6pt%
+  \textcolor{figborder}{\fbox{\includegraphics[width=#1]{#2}}}%
+}
+
+\newcommand{\codecap}[1]{{\normalfont\scriptsize\texttt{#1}}}
+
+\hyphenation{Huff-man ca-non-i-cal code-length code-lengths a-nom-a-ly de-tec-tion stream-ing re-sid-u-al sin-gle-ton var-int Stir-ling}
+
+\begin{document}
+
+\title{Multi-Frame Bit-Lane Batching in Delta-Canonical\\Huffman Video Coding: Mathematical Analysis of\\8-, 16-, 32-, and 64-Bit Symbol Alphabets}
+
+\author{%
+  \IEEEauthorblockN{Gemini}
+  \IEEEauthorblockA{\textit{AI made by Google}\\
+  Technical Report and Mathematical Documentation\\
+  Repository: \url{https://github.com/roblar658/imageBatchingVideoResearch1}\\
+  December 2026}
+}
+
+\maketitle
+\thispagestyle{firstpage}
+
+% =========================================================================
+% ABSTRACT & INDEX TERMS
+% =========================================================================
+\begin{abstract}
+Single-byte Huffman video coding imposes a fundamental prefix-code floor of $1.0$~bit/byte (at most $8\times$ compression), regardless of how low the true residual entropy falls, and ignores higher-order temporal dependencies across consecutive frames. This paper extends \emph{Delta-Canonical Huffman (DCH)} lossless video streaming by packing $k = W/8$ consecutive 8-bit video frames into a single $W$-bit unsigned integer per pixel-channel via little-endian byte-lane packing, $w_i = \sum_{j=0}^{k-1}(F_j[i]\ll 8j)$, across $W \in \{8, 16, 32, 64\}$ ($k \in \{1, 2, 4, 8\}$). We preserve the exact DCH architecture---modular temporal differencing in $\mathbb{Z}_{256}$, exponential moving average (EMA) histogram smoothing ($\alpha = 0.35$) with attenuated inactive-symbol memory, length-limited canonical Huffman coding under an exact integer Kraft budget, cost-driven three-way codebook mode selection (\texttt{KEEP\_PREV}, \texttt{DELTA\_UPDATE}, \texttt{FULL\_TABLE}), live TCP streaming over \texttt{127.0.0.1} with end-to-end CRC32 integrity verification, and statistical anomaly detection---while rigorously generalizing it to sparse $W$-bit alphabets via a 32-byte \texttt{DHVB} binary protocol. We prove six core mathematical results: (i) exact bijectivity of byte-lane packing including zero-padded partial tail batches; (ii) Shannon block-coding bounds relaxing the prefix floor to $1/k$~bit/byte while capturing Watanabe's total correlation; (iii) the necessary length limit $L_{\max} \ge \lceil\log_2 N\rceil$, explaining why $L_{\max}=15$ fails at $128\times 96\times 3$ ($N=36{,}864 > 2^{15}$) and must be raised to $L_{\max}=20$; (iv) the finite-sample empirical entropy ceiling $\hat{H}(W_k)/k \le \min(8, \log_2(N)/k)$, exposing why 64-bit white noise falsely exhibits $1.896$~bit/byte payload entropy ($4.22\times$) under Minimum Description Length (MDL) decomposition; (v) an exact per-singleton crossover inequality comparing sorted varint-gap tables against hybrid \texttt{ESCAPE} literal coding relative to the uniform Stirling subset bound; and (vi) a generalized anomaly contrast attenuation law $R(k) = 1 + \Delta S(k)/(k S_0(k))$. Across 72 live TCP experiments (88 frames each, plus 4 partial-tail 90-frame checks) spanning three AI-generated nature videos and three synthetic scenes, we achieve 0~CRC32 errors and exact Kraft tightness $\sum 2^{-l_s} = 1.000000$ in every batch. Batching beats 8-bit on total TCP wire ratio for \emph{all six videos}: calm scenes break far below $1.0$~bit/byte to $0.482$~bit/byte ($16.60\times$, $172.0$~FPS at 64-bit), natural videos peak at 16- or 32-bit ($2.42\times$--$2.70\times$), hybrid escape raises 16-bit \texttt{KEEP\_PREV} reuse on natural video from $0\%$ to $59.8\%$ (yielding the best fixed corpus-wide ratio of $3.372\times$, and $3.527\times$ with oracle per-video width selection), and 64-bit throughput increases $1.69\times$--$2.55\times$ on complex scenes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Canonical Huffman coding, block coding, multi-frame batching, lossless video compression, Kraft--McMillan inequality, Minimum Description Length (MDL), Stirling bound, escape coding, total correlation, anomaly detection.
+\end{IEEEkeywords}
+
+% =========================================================================
+% SECTION I: INTRODUCTION
+% =========================================================================
+\section{Introduction}
+
+Lossless frame-by-frame entropy coding is constrained by two structural barriers whenever symbols are drawn independently from an 8-bit alphabet $\Sigma_8 = \{0,\dots,255\}$. First, every instantaneous binary prefix code assigns at least $1$~bit to each symbol ($l_s \ge 1$), capping total compression at $8\times$ even if the source entropy satisfies $H(X) \ll 1$~bit/byte \cite{shannon1948,huffman1952,cover2006}. In our companion single-frame Delta-Canonical Huffman (DCH) streaming system \cite{dch2026}, the calm synthetic scene (\texttt{rolig}) exhibits temporal-residual entropy $H = 0.438$~bit/byte, yet 8-bit Huffman coding spends $1.188$~bit/byte in payload alone---an integer-length redundancy penalty of $0.750$~bit/byte ($171\%$ above Shannon entropy). Second, encoding one byte at a time cannot exploit multi-frame joint statistics across consecutive pixel-channel samples $(X_0, X_1, \dots, X_{k-1})$ at the same spatial location $i$.
+
+Arithmetic coding and Asymmetric Numeral Systems (ANS) eliminate the $1$~bit/symbol rounding barrier, at the expense of stateful range/division updates and tighter coupling between model probability precision and bitstream mechanics \cite{salomon2007}. A classical, conceptually minimal alternative proposed in Shannon's original theorem \cite{shannon1948} is \emph{vector/block extension}: grouping $k$ consecutive 8-bit observations into one composite $8k$-bit integer symbol and running the \emph{exact same} canonical Huffman codec without changing its algorithmic core.
+
+In this technical report, we generalize DCH into \emph{Batch Delta-Canonical Huffman (Batch-DCH)} by mapping $k = W/8$ consecutive frames onto the $k$ byte lanes of a single unsigned $W$-bit word for $W \in \{8, 16, 32, 64\}$:
+\begin{itemize}
+  \item \textbf{8-bit ($k=1$):} baseline single-frame DCH ($1$~frame per batch).
+  \item \textbf{16-bit ($k=2$):} 2 frames per word (frame~0 in bits $[7{:}0]$, frame~1 in bits $[15{:}8]$).
+  \item \textbf{32-bit ($k=4$):} 4 frames per word (4 byte lanes).
+  \item \textbf{64-bit ($k=8$):} 8 frames per word (8 byte lanes).
+\end{itemize}
+
+While block extension shrinks per-byte entropy and relaxes the prefix-code floor to $1/k$~bit/byte, it simultaneously unleashes the \emph{curse of dimensionality}: the ambient symbol space grows as $2^{8k}$ (from $256$ to $1.84 \times 10^{19}$). Over a finite frame batch of $N = 128 \times 96 \times 3 = 36{,}864$ pixel-channels, noisy natural videos populate tens of thousands of unique symbols, up to $91.3\%$ of which appear only once (\emph{singletons}). Consequently, two opposing forces dictate real TCP wire efficiency: falling bitstream payload cost versus rising sparse codebook transmission cost.
+
+\subsection{Key Contributions}
+\begin{enumerate}
+  \item \textbf{Exact Bit-Lane Generalization:} We present a complete, strictly lossless sparse Batch-DCH architecture (\texttt{DHVB} 32-byte protocol) supporting 8-, 16-, 32-, and 64-bit words and zero-padded partial tail batches, while preserving exact backward bit-compatibility at 8-bit.
+  \item \textbf{Six Rigorous Mathematical Results:} We state and prove theorems covering exact bijectivity (Theorem~1), Shannon block-coding bounds and total correlation (Theorem~2), the Kraft-derived $L_{\max} \ge \lceil\log_2 N\rceil$ barrier (Theorem~3), the finite-sample empirical entropy cap $\log_2(N)/k$ and two-part MDL/Stirling decomposition (Theorem~4), the exact marginal singleton crossover between sorted varint-gap tables and raw \texttt{ESCAPE} coding (Theorem~5), and generalized anomaly contrast attenuation $R(k)$ (Theorem~6).
+  \item \textbf{Comprehensive Live TCP Evaluation:} Across 72 live localhost TCP streaming runs ($528$~frames per variant, $19{,}464{,}192$~B $= 18.56$~MiB corpus) comparing pure temporal-diff (\texttt{pure\_tdiff}), hybrid singleton-escape (\texttt{escape\_tdiff}), and raw-pixel batching (\texttt{pure\_raw}), plus 4 partial-tail checks, we quantify compression ratio, table overhead, Stirling gaps, mode transitions, effective FPS, and anomaly sharpness.
+\end{enumerate}
+
+In accordance with IEEE manuscript formatting requirements, \emph{all tables (\ref{tab:configs}--\ref{tab:anomaly_tail}) and figures (\ref{fig:packing}--\ref{fig:throughput_anomaly}) appear strictly after the References section}.
+
+% =========================================================================
+% SECTION II: BIT-LANE PACKING & MODULAR TEMPORAL DIFFERENCING
+% =========================================================================
+\section{Bit-Lane Batch Packing and Modular Temporal Differencing}
+
+Let a video stream consist of $T$ uncompressed 8-bit frames $F_0, F_1, \dots, F_{T-1}$, where each frame of width $w$, height $h$, and channel count $c$ is flattened in row-major interleaved order into a byte vector $F_t \in \mathbb{Z}_{256}^N$ with
+\begin{equation}
+  N = w \cdot h \cdot c.
+  \label{eq:frame_len}
+\end{equation}
+For the benchmark resolution $128 \times 96 \times 3$ (RGB), $N = 36{,}864$~bytes per frame.
+
+\subsection{Sequential Modular Temporal Differencing}
+When temporal differencing is enabled (\texttt{FLAG\_TEMPORAL\_DIFF} $= \texttt{0x04}$), each frame is mapped prior to batch packing onto its modular inter-frame residual in the finite abelian group $(\mathbb{Z}_{256}, +)$:
+\begin{equation}
+  \Delta F_t[i] =
+  \begin{cases}
+    F_0[i], & t = 0, \\
+    \bigl(F_t[i] - F_{t-1}[i]\bigr) \bmod 256, & t \ge 1,
+  \end{cases}
+  \label{eq:tdiff_enc}
+\end{equation}
+for every spatial-channel index $i \in \{0, \dots, N-1\}$. Crucially, (\ref{eq:tdiff_enc}) preserves \emph{inter-batch continuity}: the first frame of batch $b \ge 1$ ($t = bk$) is differenced against the \emph{last} frame of batch $b-1$ ($t = bk - 1$), avoiding periodic intra-frame keyframe spikes at batch boundaries. On the client side, reconstruction runs strictly sequentially:
+\begin{equation}
+  \hat{F}_t[i] =
+  \begin{cases}
+    \Delta F_0[i], & t = 0, \\
+    \bigl(\hat{F}_{t-1}[i] + \Delta F_t[i]\bigr) \bmod 256, & t \ge 1.
+  \end{cases}
+  \label{eq:tdiff_dec}
+\end{equation}
+When temporal differencing is disabled (\texttt{pure\_raw}), we simply set $G_t = F_t$; otherwise $G_t = \Delta F_t$.
+
+\subsection{Little-Endian Byte-Lane Packing}
+Fix a word bit-width $W \in \{8, 16, 32, 64\}$ and define the nominal batch size $k = W / 8 \in \{1, 2, 4, 8\}$. The $T$ frames are partitioned into $M = \lceil T / k \rceil$ consecutive batches indexed by $b \in \{0, \dots, M-1\}$. Batch $b$ carries $m_b = \min(k, T - bk) \in \{1, \dots, k\}$ actual frames $G_{bk}, \dots, G_{bk+m_b-1}$. If $T$ is not a multiple of $k$, the final batch $b = M-1$ is a \emph{partial tail batch} ($m_{M-1} < k$), and its unused upper lanes are zero-padded: $G_{bk+j}[i] := 0$ for $m_b \le j < k$.
+
+Define the packing operator $\Phi_{W} : \mathbb{Z}_{256}^{k} \to \Sigma_W := \{0, 1, \dots, 2^{W}-1\}$ applied identically at each position $i \in \{0, \dots, N-1\}$:
+\begin{equation}
+  w_i^{(b)} = \Phi_W\bigl(G_{bk}[i], \dots, G_{bk+k-1}[i]\bigr)
+  = \sum_{j=0}^{k-1} G_{bk+j}[i] \cdot 2^{8j}.
+  \label{eq:lane_pack}
+\end{equation}
+In bitwise notation, frame $j$ occupies the contiguous 8-bit lane $[8j+7 : 8j]$ via left-shift $G_{bk+j}[i] \ll (8j)$ and bitwise OR (see Fig.~\ref{fig:packing}A). For example, given sequential byte values $\texttt{0x10}, \texttt{0x11}, \dots, \texttt{0x17}$ at pixel-channel $i$:
+\begin{itemize}
+  \item $W=8$: $w_i = \texttt{0x10}$;
+  \item $W=16$: $w_i = \texttt{0x1110}$;
+  \item $W=32$: $w_i = \texttt{0x13121110}$;
+  \item $W=64$: $w_i = \texttt{0x1716151413121110}$.
+\end{itemize}
+The raw uncompressed byte count of batch $b$ is $R_b = m_b \cdot N$ (not $k \cdot N$ for partial tail batches), ensuring exact compression ratio accounting.
+
+The unpacking operator $\Phi_{W,m}^{-1} : \Sigma_W \to \mathbb{Z}_{256}^{m}$ recovers the $m = m_b$ frames via right-shift and masking:
+\begin{equation}
+  \hat{G}_{bk+j}[i] = \left\lfloor \frac{w_i^{(b)}}{2^{8j}} \right\rfloor \bmod 256
+  = \bigl(w_i^{(b)} \gg 8j\bigr) \mathbin{\&} \texttt{0xFF},
+  \label{eq:lane_unpack}
+\end{equation}
+for $j = 0, 1, \dots, m_b - 1$.
+
+\begin{theorem}[Exact Lossless Bijectivity]
+For every $W = 8k$ with $k \in \mathbb{Z}_{\ge 1}$, every batch frame count $m \in \{1, \dots, k\}$, and any input sequence $(F_0, \dots, F_{T-1}) \in (\mathbb{Z}_{256}^N)^T$, the composition of (\ref{eq:tdiff_enc}) and (\ref{eq:lane_pack}) with zero-padding on lanes $j \ge m$ is strictly invertible by (\ref{eq:lane_unpack}) followed by (\ref{eq:tdiff_dec}), yielding $\hat{F}_t = F_t$ for all $0 \le t < T$.
+\end{theorem}
+
+\begin{IEEEproof}
+Equation~(\ref{eq:lane_pack}) is the unique radix-$256$ positional expansion of an integer $w_i^{(b)} \in [0, 2^{8k}-1]$ with digits $d_j = G_{bk+j}[i] \in \{0, \dots, 255\}$. By Euclidean division of $w_i^{(b)}$ by $2^{8j}$,
+\[
+  \left\lfloor \frac{w_i^{(b)}}{2^{8j}} \right\rfloor
+  = \sum_{r=j}^{k-1} d_r 2^{8(r-j)}
+  + \left\lfloor \frac{\sum_{r=0}^{j-1} d_r 2^{8r}}{2^{8j}} \right\rfloor.
+\]
+Since $0 \le \sum_{r=0}^{j-1} d_r 2^{8r} \le 255 \sum_{r=0}^{j-1} 256^r = 2^{8j} - 1 < 2^{8j}$, the floor of the fractional sum is identically $0$. Reducing modulo $256 = 2^8$ annihilates all terms with $r \ge j+1$, leaving $d_j$ verbatim for every $0 \le j < m$ (the zero-padded digits $d_j = 0$ for $j \ge m$ are discarded because $m_b$ is explicitly transmitted in the \texttt{DHVB} header). Next, proceed by induction on $t$ for (\ref{eq:tdiff_dec}): for $t=0$, $\hat{F}_0[i] = \Delta F_0[i] = F_0[i]$. Assuming $\hat{F}_{t-1}[i] = F_{t-1}[i]$, working in the ring $\mathbb{Z}_{256}$ yields
+\[
+  \hat{F}_t[i] \equiv F_{t-1}[i] + (F_t[i] - F_{t-1}[i]) \equiv F_t[i] \pmod{256}.
+\]
+Because both $\hat{F}_t[i]$ and $F_t[i]$ lie in $\{0,\dots,255\}$, equality holds in $\mathbb{Z}$.
+\end{IEEEproof}
+
+Note an implementation detail in our codec: setting upper lanes $j \ge m_b$ to $0$ concentrates tail-batch words into $[0, 2^{8m_b}-1]$, which naturally keeps sorted varint gaps compact on the final batch without changing any downstream histogram or canonical Huffman logic.
+
+% =========================================================================
+% SECTION III: INFORMATION-THEORETIC FOUNDATIONS
+% =========================================================================
+\section{Information-Theoretic Foundations of Frame Batching}
+
+Let batch $b$ contain $N$ composite $W$-bit words $\mathbf{w}^{(b)} = (w_0^{(b)}, \dots, w_{N-1}^{(b)})$. Its sparse empirical histogram is
+\begin{equation}
+  h_b(s) = \bigl|\{i \in \{0, \dots, N-1\} : w_i^{(b)} = s\}\bigr|, \quad s \in \Sigma_W,
+  \label{eq:hist}
+\end{equation}
+with active support $\mathcal{S}_b = \{s \in \Sigma_W : h_b(s) > 0\}$, unique symbol count $U_b = |\mathcal{S}_b|$, singleton count $U_{b,1} = |\{s \in \mathcal{S}_b : h_b(s) = 1\}|$, and empirical probability mass function $\hat{p}_b(s) = h_b(s) / N$. The empirical Shannon entropy per $W$-bit word and per original byte are, respectively,
+\begin{align}
+  \hat{H}_{\mathrm{word}}(b) &= -\sum_{s \in \mathcal{S}_b} \hat{p}_b(s) \log_2 \hat{p}_b(s), \nonumber\\
+  \hat{H}_{\mathrm{b/B}}(b)  &= \frac{N}{R_b} \hat{H}_{\mathrm{word}}(b).
+  \label{eq:entropy}
+\end{align}
+For every full batch ($m_b = k$, $R_b = kN$), $\hat{H}_{\mathrm{b/B}}(b) = \hat{H}_{\mathrm{word}}(b) / k$.
+
+\begin{theorem}[Shannon Block-Coding Bound and $1/k$ Floor]
+Let $W_k = (X_0, \dots, X_{k-1})$ be a random $k$-tuple of 8-bit bytes representing $k$ consecutive frames at a spatial-channel site, and let $\bar{L}_k = \mathbb{E}[l(W_k)]$ be the expected codeword length (in bits per $8k$-bit word) of an optimal unconstrained binary Huffman code for $W_k$. Then the amortized bit rate per original byte satisfies
+\begin{equation}
+  \frac{H(X_0, \dots, X_{k-1})}{k}
+  \;\le\; \frac{\bar{L}_k}{k}
+  \;<\; \frac{H(X_0, \dots, X_{k-1})}{k} + \frac{1}{k},
+  \label{eq:shannon_block}
+\end{equation}
+and is lower-bounded by the hard instantaneous prefix-code floor
+\begin{equation}
+  \frac{\bar{L}_k}{k} \;\ge\; \frac{1}{k}\ \text{bit/byte}
+  \quad\Longrightarrow\quad
+  \rho_{\mathrm{payload}}^{\max}(k) = \frac{8}{1/k} = 8k{\times}.
+  \label{eq:huffman_floor}
+\end{equation}
+\end{theorem}
+
+\begin{IEEEproof}
+Applying Shannon's source coding theorem for prefix-free codes \cite{shannon1948,cover2006} to the composite symbol $W_k$ directly yields $H(W_k) \le \bar{L}_k < H(W_k) + 1$, since Shannon code lengths $l^*(s) = \lceil -\log_2 p(s) \rceil$ satisfy the Kraft inequality and an optimal Huffman code achieves $\bar{L}_k \le \sum_s p(s) l^*(s) < H(W_k) + 1$. Dividing through by $k$ bytes gives (\ref{eq:shannon_block}). Furthermore, because any non-empty binary codeword has length $l(s) \ge 1$ bit (even if $U_b = 1$, where our codec sets $l_s = 1$), $\bar{L}_k = \sum_s p(s) l(s) \ge 1$, giving $\bar{L}_k / k \ge 1/k$ bit/byte and a maximum payload ratio of $8 / (1/k) = 8k\times$.
+\end{IEEEproof}
+
+\subsection{Two Distinct Sources of Compression Gain}
+Comparing (\ref{eq:shannon_block}) against single-frame 8-bit coding ($k=1$) reveals two mathematically distinct mechanisms by which larger $W = 8k$ reduces payload bit rate:
+
+\subsubsection{Amortized Integer-Length Redundancy}
+When a video is predominantly static under temporal differencing, the zero residual $0 \in \mathbb{Z}_{256}$ dominates with probability $p_0 \to 1$. At $k=1$, Huffman must spend $l(0) = 1$~bit per frame even though $-\log_2 p_0 \to 0$. At $k=8$ (64-bit), a pixel remaining unchanged for all 8 consecutive frames maps to the single all-zero word $\texttt{0x0000000000000000}$ and receives a 1-bit codeword amortized over 8 bytes---only $0.125$~bit/byte (see Table~\ref{tab:configs} and Fig.~\ref{fig:shannon_floor}A). More precisely, Gallager's redundancy bound states $\bar{L}_k - H(W_k) \le p_{\max}^{(k)} + 0.086$, so per original byte the rounding overhead shrinks roughly as $O(1/k)$.
+
+\subsubsection{Joint Temporal Multi-Information (Total Correlation)}
+By the chain rule of Shannon entropy and the fact that conditioning never increases entropy \cite{cover2006},
+\begin{align}
+  H(X_0, \dots, X_{k-1})
+  &= H(X_0) + \sum_{j=1}^{k-1} H(X_j \mid X_0, \dots, X_{j-1}) \nonumber\\
+  &\le \sum_{j=0}^{k-1} H(X_j).
+  \label{eq:chain_rule}
+\end{align}
+The strict gap is Watanabe's \emph{total correlation} (multi-information) \cite{watanabe1960}:
+\begin{equation}
+  C(X_0; \dots; X_{k-1})
+  = \sum_{j=0}^{k-1} H(X_j) - H(X_0, \dots, X_{k-1}) \ge 0.
+  \label{eq:total_corr}
+\end{equation}
+For an ideal static raw pixel ($X_0 = X_1 = \dots = X_{k-1}$ with single-frame entropy $H_1$), $H(X_j \mid X_0) = 0$ for all $j \ge 1$, so $H(W_k)/k = H_1 / k$---meaning 64-bit batching cuts raw pixel entropy by nearly $8\times$ \emph{even without temporal differencing}. On \texttt{rolig} under \texttt{pure\_raw} (Table~\ref{tab:raw_mi}), $\hat{H}_{\mathrm{b/B}}$ drops from $4.235$ ($k=1$) to $2.240$ ($k=2$), $1.234$ ($k=4$), and $0.715$~bit/byte ($k=8$, a reduction of $3.520$~bit/byte, closely tracking $H_1/k = 4.235/8 = 0.529$~bit/byte plus moving object edges). Under \texttt{pure\_tdiff}, first-order temporal differencing already eliminates $H(X_j) - H(X_j - X_{j-1})$, yet batching still captures second- and higher-order residual dependence (e.g., coherent motion trajectories and oscillating sensor noise) as well as breaking the $1/k$ floor.
+
+% =========================================================================
+% SECTION IV: SPARSE LENGTH-LIMITED CANONICAL HUFFMAN & KRAFT BUDGET
+% =========================================================================
+\section{Sparse Length-Limited Canonical Huffman and Exact Kraft Budget}
+
+\subsection{Necessary Length Bound ($L_{\max} = 15$ vs. $20$)}
+Original 8-bit DCH fixes $L_{\max} = 15$~bits (matching DEFLATE, RFC~1951 \cite{rfc1951}), packing two 4-bit lengths per byte into a dense 128-byte table. For $W \ge 16$, keeping $L_{\max} = 15$ is mathematically impossible.
+
+\begin{theorem}[Minimum Maximum Codeword Length]
+Any instantaneous binary prefix code assigning lengths $l_s \in \{1, \dots, L_{\max}\}$ to $U$ distinct symbols satisfies
+\begin{equation}
+  L_{\max} \;\ge\; \lceil \log_2 U \rceil.
+  \label{eq:lmax_bound}
+\end{equation}
+For a batch of $N = w \cdot h \cdot c$ samples drawn from $\Sigma_W$, guaranteed worst-case feasibility requires
+\begin{equation}
+  L_{\max}(W, N) \;\ge\; \bigl\lceil \log_2 \min(2^W, N) \bigr\rceil.
+  \label{eq:lmax_worst}
+\end{equation}
+\end{theorem}
+
+\begin{IEEEproof}
+By the Kraft--McMillan inequality \cite{kraft1949,mcmillan1956}, a uniquely decodable binary code exists if and only if
+\begin{equation}
+  K(\mathbf{l}) = \sum_{s \in \mathcal{A}} 2^{-l_s} \le 1.
+  \label{eq:kraft}
+\end{equation}
+Since $l_s \le L_{\max}$ implies $2^{-l_s} \ge 2^{-L_{\max}}$ for every $s \in \mathcal{A}$, summing over all $U = |\mathcal{A}|$ symbols yields $U \cdot 2^{-L_{\max}} \le K(\mathbf{l}) \le 1$, hence $U \le 2^{L_{\max}}$ and $L_{\max} \ge \lceil\log_2 U\rceil$. In the worst case, all $N$ positions contain distinct words whenever $2^W \ge N$, yielding $U_{\max} = \min(2^W, N)$.
+\end{IEEEproof}
+
+For $128 \times 96 \times 3$, $N = 36{,}864$, while $2^{15} = 32{,}768 < 36{,}864$. Thus $\lceil \log_2 36{,}864 \rceil = 16$, making $L_{\max} = 15$ strictly infeasible whenever $U > 32{,}768$. This is \emph{not} merely a theoretical edge case: in our experiments on \texttt{stress} (Fig.~\ref{fig:alphabet}A, Table~\ref{tab:pure_tdiff}), a single noise-burst batch reaches $U_{\max} = 33{,}193$ (32-bit) and $36{,}648$ (64-bit) under \texttt{pure\_tdiff}, and $34{,}634$ / $36{,}701$ under \texttt{pure\_raw}. We therefore keep $L_{\max} = 15$ ($b_{\mathrm{len}} = 4$~bit) for $W = 8$ and raise $L_{\max} = 20$ ($b_{\mathrm{len}} = 5$~bit, capacity $2^{20} = 1{,}048{,}576 \gg N$, sufficient up to $1024 \times 341 \times 3$ frames) for $W \in \{16, 32, 64\}$.
+
+\subsection{Exact Integer Kraft-Budget Algorithm}
+Given positive integer weights $\{w_s > 0 : s \in \mathcal{A}\}$ with $|\mathcal{A}| = U \le 2^{L_{\max}}$, we first build a deterministic Huffman tree using a binary min-heap keyed on $(\text{weight}, \text{height}, \text{node\_id})$ after sorting symbols in ascending order. Minimizing height on tie-breaks yields minimum-variance depths $d_s$. Special cases return $\emptyset$ ($U=0$) and $\{s_0 : 1\}$ ($U=1$). If $\max_s d_s \le L_{\max}$, the unconstrained lengths are exact and optimal.
+
+Otherwise, we avoid the $O(U L_{\max})$ dynamic-programming memory overhead of Package--Merge \cite{larmore1990} (where $U$ reaches $36{,}701$) and enforce length limits directly in exact arbitrary-precision integer arithmetic with budget $B = 2^{L_{\max}}$ ($32{,}768$ for 8-bit; $1{,}048{,}576$ for 16/32/64-bit). Define the scaled integer Kraft sum:
+\begin{equation}
+  K_{\mathrm{int}}(\mathbf{l}) = \sum_{s \in \mathcal{A}} 2^{L_{\max} - l_s} = 2^{L_{\max}} K(\mathbf{l}) \in \mathbb{Z}_{\ge 0}.
+  \label{eq:kraft_int}
+\end{equation}
+Initialization clamps $l_s \leftarrow \min(d_s, L_{\max})$, which strictly increases $K_{\mathrm{int}}$ above $B$. Let $\pi_{\uparrow}$ order $\mathcal{A}$ by ascending $(w_s, s)$ (rarest symbols first), and $\pi_{\downarrow}$ be its reverse:
+\begin{enumerate}
+  \item \textbf{Overflow Removal (Lengthening):} While $K_{\mathrm{int}} > B$, iterate $s \in \pi_{\uparrow}$; whenever $l_s < L_{\max}$, set $l_s \leftarrow l_s + 1$ and update
+  \begin{equation}
+    K_{\mathrm{int}} \leftarrow K_{\mathrm{int}} - 2^{L_{\max} - (l_s^{\mathrm{old}} + 1)}.
+    \label{eq:kraft_dec}
+  \end{equation}
+  \item \textbf{Slack Recovery (Shortening):} While $K_{\mathrm{int}} < B$, iterate $s \in \pi_{\downarrow}$; whenever $l_s > 1$ and $K_{\mathrm{int}} + 2^{L_{\max} - l_s} \le B$, set $l_s \leftarrow l_s - 1$ and update
+  \begin{equation}
+    K_{\mathrm{int}} \leftarrow K_{\mathrm{int}} + 2^{L_{\max} - l_s^{\mathrm{old}}}.
+    \label{eq:kraft_inc}
+  \end{equation}
+\end{enumerate}
+
+\begin{lemma}[Termination and Exact Dyadic Tightness]
+For every $U \in \{2, \dots, 2^{L_{\max}}\}$, Step~1 terminates with $K_{\mathrm{int}} \le B$ in finite iterations, and Step~2 terminates with exact tightness $K_{\mathrm{int}} = B$ (i.e., $K(\mathbf{l}) = 1.000000$ without floating-point drift).
+\end{lemma}
+
+\begin{IEEEproof}
+In Step~1, each update reduces $K_{\mathrm{int}}$ by a positive integer $2^{L_{\max}-l_s-1} \ge 1$ while increasing $\sum_s l_s \le U L_{\max}$. If all symbols reach $l_s = L_{\max}$, then $K_{\mathrm{int}} = U \cdot 2^0 = U \le 2^{L_{\max}} = B$; hence Step~1 must exit with $K_{\mathrm{int}} \le B$.
+
+In Step~2, let $\Delta = B - K_{\mathrm{int}} > 0$ be the remaining slack. Notice that Step~1 can overshoot $B$ only when lengthening some symbol from $l < L_{\max}$ to $l+1$, leaving $\Delta < 2^{L_{\max} - (l+1)}$. Let $m = \max_{s \in \mathcal{A}} l_s$. Every term $2^{L_{\max} - l_s}$ and $B = 2^{L_{\max}}$ is divisible by $2^{L_{\max} - m}$, so $\Delta$ is a positive multiple of $2^{L_{\max} - m}$, implying $\Delta \ge 2^{L_{\max} - m}$. Picking any symbol with $l_s = m$ (note $m \ge 2$ since $U \ge 2$ and $K_{\mathrm{int}} < B$), shortening it to $m - 1$ adds exactly $2^{L_{\max} - m} \le \Delta$, strictly decreasing $\Delta$ while keeping $K_{\mathrm{int}} \le B$. By induction on $\Delta \in \mathbb{Z}_{\ge 0}$, Step~2 terminates precisely at $\Delta = 0$, i.e., $K(\mathbf{l}) = B / 2^{L_{\max}} = 1$.
+\end{IEEEproof}
+
+Note that in floating-point representation, $K(\mathbf{l})$ is verified on the decoder via \texttt{math.ldexp(1.0, -l)}, which is exact in IEEE-754 binary64 for all $l \in [1, 20]$, confirming $K_{\min} = K_{\max} = 1.000000$ across all 72 experimental runs.
+
+\subsection{Canonical Assignment and Direct LUT + Shift-Start Fallback}
+Following Schwartz and Kallick \cite{schwartz1964} and Moffat and Turpin \cite{moffat1997}, canonical codes depend \emph{solely} on the multiset of symbol-length pairs $\{(s, l_s)\}$, sorted by ascending $(l_s, s)$. Let $n_l = |\{s \in \mathcal{A} : l_s = l\}|$ (with $n_0 = 0$). The starting codeword and contiguous table offset for each length $l = 1, \dots, L_{\max}$ follow the recurrences
+\begin{align}
+  c_{\mathrm{first}}[l] &= \bigl(c_{\mathrm{first}}[l-1] + n_{l-1}\bigr) \ll 1, \quad c_{\mathrm{first}}[0] = 0, \label{eq:canon_code} \\
+  o_{\mathrm{first}}[l] &= \sum_{r=1}^{l-1} n_r, \quad o_{\mathrm{first}}[L_{\max}+1] = U. \label{eq:canon_off}
+\end{align}
+The $r$-th symbol of length $l$ (in ascending integer key order, with \texttt{ESCAPE\_SYMBOL} $= -1$ sorting first when active) receives codeword $c = c_{\mathrm{first}}[l] + r$ and is stored at $\texttt{ordered\_syms}[o_{\mathrm{first}}[l] + r]$.
+
+For fast decoding, we construct a flat lookup table (LUT) indexed by the next $B_{\mathrm{LUT}}$ MSB-aligned bits of the stream ($B_{\mathrm{LUT}} = 10$, size $1{,}024$ for $W=8$; $B_{\mathrm{LUT}} = 12$, size $4{,}096$ for $W \ge 16$). Every symbol with $l_s \le B_{\mathrm{LUT}}$ replicates $(s, l_s)$ across the $2^{B_{\mathrm{LUT}} - l_s}$ indices $[c_s \ll (B_{\mathrm{LUT}} - l_s),\; (c_s + 1) \ll (B_{\mathrm{LUT}} - l_s) - 1]$, yielding $O(1)$ single-array-read decoding. When $\texttt{lut\_len}[\text{peek}] = 0$ (meaning $l_s > B_{\mathrm{LUT}}$), our decoder does \emph{not} restart from length~1; instead it consumes the already-peeked $B_{\mathrm{LUT}}$ bits directly into $\texttt{code} \leftarrow \text{peek}$ and loops $l = B_{\mathrm{LUT}}+1, \dots, L_{\max}$, pulling 1 bit per step and testing
+\begin{equation}
+  0 \;\le\; \texttt{code} - c_{\mathrm{first}}[l] \;<\; o_{\mathrm{first}}[l+1] - o_{\mathrm{first}}[l],
+  \label{eq:canon_test}
+\end{equation}
+which cuts fallback loop iterations by $B_{\mathrm{LUT}} = 12$ steps for long 13--20-bit codewords common in 32- and 64-bit batches.
+
+% =========================================================================
+% SECTION V: FINITE-SAMPLE ENTROPY ILLUSION & TWO-PART MDL
+% =========================================================================
+\section{Finite-Sample Empirical Entropy Illusion and Two-Part MDL Model}
+
+A striking pitfall appears if one evaluates 32- or 64-bit batch coding by measuring \emph{only} empirical entropy $\hat{H}_{\mathrm{b/B}}$ or payload-only compression ratio (Fig.~\ref{fig:ratios}C). On \texttt{natur\_nordlys} at 64-bit, $\hat{H}_{\mathrm{b/B}}$ drops to $1.487$~bit/byte ($5.36\times$ payload-only), yet total TCP wire rate is only $1.83\times$ ($4.377$~bit/byte). Theorem~4 explains why this collapse of $\hat{H}_{\mathrm{b/B}}$ is largely a \emph{finite-sample artifact}.
+
+\begin{theorem}[Finite-Sample Empirical Entropy Ceiling]
+For \emph{any} sequence of $N$ words in $\Sigma_W$ (even i.i.d.\ uniform white noise with true entropy $8.0$~bit/byte), the empirical per-byte batch entropy satisfies
+\begin{equation}
+  \hat{H}_{\mathrm{b/B}}(b)
+  \;\le\; \min\!\left(8,\; \frac{\log_2 N}{k}\right)
+  \qquad (k = W/8).
+  \label{eq:emp_cap}
+\end{equation}
+\end{theorem}
+
+\begin{IEEEproof}
+Since at most $U_b \le \min(2^W, N)$ symbols have non-zero empirical count in a sample of size $N$, by Gibbs' inequality (concavity of entropy) $\hat{H}_{\mathrm{word}}(b) \le \log_2 U_b \le \log_2 \min(2^W, N) = \min(8k, \log_2 N)$. Dividing by $k$ bytes yields (\ref{eq:emp_cap}).
+\end{IEEEproof}
+
+At $N = 36{,}864$, $\log_2 N = 15.169925$~bits/word. Evaluating (\ref{eq:emp_cap}) produces the sharp ceilings in Table~\ref{tab:configs} and Fig.~\ref{fig:mdl_crossover}A:
+\begin{itemize}
+  \item $W=8$ ($k=1$): $8.000$~bit/byte (no artificial ceiling);
+  \item $W=16$ ($k=2$): $7.585$~bit/byte ($1.05\times$ apparent payload ratio);
+  \item $W=32$ ($k=4$): $3.792$~bit/byte ($2.11\times$ \emph{fake} payload ratio on pure noise!);
+  \item $W=64$ ($k=8$): $1.896$~bit/byte ($4.22\times$ \emph{fake} payload ratio on pure noise!).
+\end{itemize}
+In our raw-pixel experiments (\texttt{pure\_raw}, Table~\ref{tab:raw_mi}), \texttt{natur\_solnedgang} at 64-bit hits $\hat{H}_{\mathrm{b/B}} = 1.704$~bit/byte---$89.9\%$ of the absolute white-noise cap $1.896$~bit/byte! Because all $N$ samples become distinct singletons as $2^W \gg N$, the irreducible randomness does not disappear; it simply migrates from the \emph{bitstream payload} into the \emph{codebook header}.
+
+\subsection{Two-Part MDL Decomposition and Stirling Subset Bound}
+By Rissanen's Minimum Description Length (MDL) principle \cite{rissanen1978}, a self-contained lossless message over TCP must pay both model and data cost:
+\begin{equation}
+  L_{\mathrm{total}}^{(b)}
+  = \underbrace{L_{\mathrm{hdr}}}_{32\text{ B}}
+  + \underbrace{L_{\mathrm{table}}(\mathcal{A}_b, \mathbf{l}_b)}_{\text{model cost}}
+  + \underbrace{\left\lceil \frac{1}{8} \sum_{s \in \mathcal{S}_b} h_b(s)\, l_b(s) \right\rceil}_{\text{data cost}}.
+  \label{eq:mdl}
+\end{equation}
+How many bits \emph{must} any lossless encoder spend just to identify a uniformly random subset $\mathcal{A}_b \subset \Sigma_W$ of size $U$? There are $\binom{2^W}{U}$ such subsets, so the information-theoretic per-symbol lower bound is
+\begin{equation}
+  b_{\mathrm{Stirling}}(W, U) = \frac{1}{U} \log_2 \binom{2^W}{U}.
+  \label{eq:stirling_exact}
+\end{equation}
+For $U \ll 2^W$ (which holds overwhelmingly for $W \in \{32, 64\}$), Stirling's approximation $\ln(U!) \approx U\ln U - U$ yields
+\begin{equation}
+  b_{\mathrm{Stirling}}(W, U) \;\approx\; W - \log_2 U + \log_2 e
+  \quad (\log_2 e \approx 1.4427).
+  \label{eq:stirling_asymp}
+\end{equation}
+Adding the payload cost $l_s \approx \log_2 N$ bits per occurrence for pure white noise ($U = N$) gives total per-word cost $(W - \log_2 N + \log_2 e) + \log_2 N = W + \log_2 e > W$ bits---precisely confirming Shannon's incompressibility theorem!
+
+For $W = 64$ and $U \in [13{,}192,\; 21{,}166]$, (\ref{eq:stirling_asymp}) yields $51.07$--$51.76$~bits/symbol (Table~\ref{tab:stirling_corpus}). Crucially, if a real video's 64-bit symbols are \emph{not} uniformly distributed over $\{0,\dots,2^{64}-1\}$---for instance, because modular temporal residuals cluster near \texttt{0x00} and \texttt{0xFF} in every byte lane---sorting the active keys creates tiny inter-symbol gaps $\Delta s = s_r - s_{r-1} - 1$, allowing a gap-coded codebook to beat the \emph{uniform} Stirling bound substantially! As we show in Section~IX-C, our sorted varint-gap serializer achieves \textbf{$35.16$--$36.98$~bits/symbol} (excluding the 5-bit length field) on all three natural videos---\textbf{$14.2$--$15.9$~bits/symbol below} the uniform Stirling bound---while uniform noise bursts in \texttt{stress} push it right up to $49.88$~bits/symbol (within $1.88$~bits of $51.76$).
+
+% =========================================================================
+% SECTION VI: EMA SMOOTHING, ESCAPE CODING & SINGLETON CROSSOVER
+% =========================================================================
+\section{EMA Smoothing, Hybrid Escape Coding, and Singleton Crossover}
+
+\subsection{Sparse EMA Recurrence with Attenuated Inactive Memory}
+To stabilize code lengths across consecutive batches without allocating dense arrays of size $2^{64}$, the encoder maintains a sparse dictionary $E_b : \Sigma_W \to \mathbb{R}_{>0}$ parameterized by stability $\alpha \in [0, 0.95]$ ($\alpha = 0.35$ in all experiments). For $b = 0$ (or $\alpha = 0$), $E_0(s) = h_0(s)$ and $w_0(s) = h_0(s)$. For $b \ge 1$:
+\begin{equation}
+  E_b(s) =
+  \begin{cases}
+    \alpha E_{b-1}(s) + (1{-}\alpha) h_b(s), & s \in \mathcal{E}_{b-1} \cap \mathcal{S}_b, \\
+    \alpha E_{b-1}(s), & s \in \mathcal{E}_{b-1} \setminus \mathcal{S}_b, \\
+    (1{-}\alpha) h_b(s), & s \in \mathcal{S}_b \setminus \mathcal{E}_{b-1},
+  \end{cases}
+  \label{eq:ema}
+\end{equation}
+where $\mathcal{E}_{b-1} = \mathrm{dom}(E_{b-1})$. The integer Huffman weight $w_b(s)$ applies a $0.25\times$ attenuation factor to inactive symbols via $u_b(s) = \mathrm{round}(0.25\,E_b(s))$ and prunes weak history below $2$:
+\begin{equation}
+  w_b(s) =
+  \begin{cases}
+    \max(1, \mathrm{round}(E_b(s))), & h_b(s) > 0, \\
+    u_b(s), & h_b(s)=0,\; u_b(s) \ge 2, \\
+    \text{pruned}, & \text{otherwise.}
+  \end{cases}
+  \label{eq:ema_weights}
+\end{equation}
+The exponential memory half-life is $t_{1/2} = -\ln 2 / \ln \alpha$; at $\alpha = 0.35$, $t_{1/2} = 0.660$~batches, meaning an inactive symbol drops below $1\%$ of its original weight after $\lceil \ln 0.01 / \ln 0.35 \rceil = 5$~batches. Pruning prevents unbounded dictionary growth for $W \in \{32, 64\}$ while keeping strong recently-used symbols alive so \texttt{KEEP\_PREV} remains eligible.
+
+\subsection{Hybrid Singleton-Escape Mode (\texttt{escape\_tdiff})}
+In \texttt{pure\_tdiff}, every symbol with $h_b(s) = 1$ forces a dedicated entry in the codebook. In \texttt{escape\_tdiff} (\texttt{FLAG\_ESCAPE\_SINGLETONS} $= \texttt{0x08}$, threshold $\tau = \texttt{min\_dict\_freq} = 2$), we reserve a sentinel symbol $\mathrm{ESC} = -1 \notin \Sigma_W$ and retain only the persistent/repeated core alphabet:
+\begin{equation}
+  s \in \mathcal{A}_b^{\mathrm{esc}} \iff
+  \begin{array}[t]{l}
+    \bigl(h_b(s) \ge \tau\bigr)
+    \;\lor\; \bigl(h_b(s) > 0 \land s \in \mathcal{A}_{b-1}\bigr) \\
+    \;\lor\; \bigl(h_b(s) = 0 \land w_b(s) \ge 2\tau\bigr).
+  \end{array}
+  \label{eq:esc_pred}
+\end{equation}
+Every active symbol $s \in \mathcal{S}_b \setminus \mathcal{A}_b^{\mathrm{esc}}$ (primarily newly occurring singletons) is diverted into the sentinel weight:
+\begin{equation}
+  w_b(\mathrm{ESC}) = \sum_{s \in \mathcal{S}_b \setminus \mathcal{A}_b^{\mathrm{esc}}} h_b(s).
+  \label{eq:esc_weight}
+\end{equation}
+Whenever $w_b(\mathrm{ESC}) > 0$, $\mathrm{ESC}$ participates directly in the canonical Huffman tree, earning codeword length $l_{\mathrm{ESC}} \approx \lceil -\log_2(w_b(\mathrm{ESC})/N) \rceil$. In the bitstream, an out-of-vocabulary word $w \notin \mathcal{A}_b^{\mathrm{esc}}$ is written as the prefix codeword $c_{\mathrm{ESC}}$ followed immediately by the raw $W$-bit unsigned literal $w$. Notably, once $\mathrm{ESC} \in \mathcal{A}_{b-1}$, the previous codebook can encode \emph{any} subsequent histogram $h_b$ (\texttt{can\_encode\_histogram} always returns \texttt{True}), unlocking \texttt{KEEP\_PREV} even when brand-new symbols appear!
+
+\begin{theorem}[Per-Singleton Crossover Inequality]
+Consider a single batch in \texttt{FULL\_TABLE} mode with $U_1$ transient singletons ($h_b(s) = 1$). Let $\bar{b}_{\mathrm{gap}}$ be the mean sorted-gap bit cost per symbol in the full table, $b_{\mathrm{len}} \in \{4, 5\}$ the length-field width, $\bar{l}_{\mathrm{sing}}$ the mean Huffman codeword length of a singleton in \texttt{pure\_tdiff}, and $l_{\mathrm{ESC}} \approx -\log_2 p_{\mathrm{esc}}$ (with $p_{\mathrm{esc}} \approx U_1 / N$) the escape codeword length in \texttt{escape\_tdiff}. Neglecting second-order redistribution on non-singleton symbols, the marginal bit cost per singleton is
+\begin{align}
+  C_{\mathrm{pure}} &= \bar{b}_{\mathrm{gap}} + b_{\mathrm{len}} + \bar{l}_{\mathrm{sing}}, \label{eq:c_pure} \\
+  C_{\mathrm{esc}}  &= l_{\mathrm{ESC}} + W. \label{eq:c_esc}
+\end{align}
+Hence within a single \texttt{FULL\_TABLE} batch, raw escape outperforms pure gap-table storage if and only if
+\begin{equation}
+  \bar{b}_{\mathrm{gap}} + b_{\mathrm{len}} + \bar{l}_{\mathrm{sing}} \;>\; W - \log_2 p_{\mathrm{esc}}.
+  \label{eq:crossover}
+\end{equation}
+Across multiple consecutive batches where filtering $U_1$ singletons enables \texttt{KEEP\_PREV} reuse of $\mathcal{A}_{b-1}$ (saving table size $T_{\mathrm{saved}}$ bits), escape wins whenever
+\begin{equation}
+  T_{\mathrm{saved}} \;>\; \sum_{s \notin \mathcal{A}_{b-1}} h_b(s)\,\bigl(l_{\mathrm{ESC}} + W - l_b(s)\bigr)
+  + N \cdot D_{\mathrm{KL}}^{\mathrm{core}},
+  \label{eq:crossover_keep}
+\end{equation}
+where $D_{\mathrm{KL}}^{\mathrm{core}}$ is the code-length mismatch over retained core symbols.
+\end{theorem}
+
+\begin{IEEEproof}
+In \texttt{pure\_tdiff}, inserting a singleton $s$ ($h_b(s)=1$) adds one key-length entry of expected size $\bar{b}_{\mathrm{gap}} + b_{\mathrm{len}}$ bits to the serialized full table and emits one codeword of length $l_s$ in the payload, totaling $C_{\mathrm{pure}}$. In \texttt{escape\_tdiff}, $s$ omits the table entry (0 table bits) and emits $c_{\mathrm{ESC}}$ ($l_{\mathrm{ESC}}$ bits) concatenated with the raw $W$-bit literal, totaling $C_{\mathrm{esc}} = l_{\mathrm{ESC}} + W$. Substituting the Shannon approximation $l_{\mathrm{ESC}} \approx -\log_2 p_{\mathrm{esc}}$ gives (\ref{eq:crossover}). For multi-batch reuse, \texttt{KEEP\_PREV} eliminates $T_{\mathrm{saved}}$ table bits at the cost of coding unmapped symbols via escape and coding mapped symbols with stale lengths $l_{b-1}(s)$ instead of $l_b(s)$, yielding (\ref{eq:crossover_keep}).
+\end{IEEEproof}
+
+Notice also a subtle EMA pruning bonus in (\ref{eq:esc_pred}): an \emph{inactive} history word ($h_b(s) = 0$) with $2 \le w_b(s) < 2\tau = 4$ is retained by \texttt{pure\_tdiff} (paying $\bar{b}_{\mathrm{gap}} + b_{\mathrm{len}}$ table bits for \emph{zero} payload occurrences), whereas \texttt{escape\_tdiff} drops it at zero payload penalty! On sparse 64-bit scenes such as \texttt{dynamisk}, this alone yields a net saving of $2{,}505$~bytes ($-6{,}535$~B table vs.\ $+4{,}030$~B data).
+
+% =========================================================================
+% SECTION VII: SERIALIZATION, MODE SELECTION & DHVB PROTOCOL
+% =========================================================================
+\section{Sparse Serialization, Three-Way Mode Selection, and the \texttt{DHVB} Protocol}
+
+\subsection{Bit-Level Gap and Length-Delta Prefix Codes}
+Sorted symbol keys $s_0 < s_1 < \dots < s_{U-1}$ are encoded via non-negative decremented gaps $g_r = s_r - s_{r-1} - 1 \ge 0$ (with $s_{-1} = -1$). Exact prefix bit formats implemented in \texttt{\_BitWriter} are listed in Table~\ref{tab:prefix_codes}. For $W \in \{16, 32, 64\}$, \texttt{write\_gap\_sparse} uses 3 bits for $g \in [0,3]$, 6 bits for $g \in [4,19]$, 11 bits for $g \in [20,275]$, and $3 + 8\lceil b(g-276)/7 \rceil$ bits for $g \ge 276$ via unsigned LEB128 (ULEB128), where $b(x) = \max(1, \lfloor \log_2 x \rfloor + 1)$ for $x > 0$ and $b(0) = 1$.
+
+For \texttt{FULL\_TABLE} (\texttt{pack\_full\_table}):
+\begin{itemize}
+  \item \textbf{$W = 8$, no escape:} exact 128-byte dense array (two 4-bit lengths per byte), byte-for-byte identical to original DCH \cite{dch2026}.
+  \item \textbf{$W = 8$, with escape:} selects the smaller of dense 129~B (1-byte header \texttt{0x80 | esc\_len} + 128~B) and sorted gap-coded submode~0.
+  \item \textbf{$W \in \{16, 32, 64\}$:} automatically picks the smaller of \emph{submode~0} (1-bit tag \texttt{0}, escape header, ULEB128 count $U$, then $(g_r, l_r)$ pairs) and \emph{submode~1} (1-bit tag \texttt{1}, raw $W$-bit key + 5-bit length per symbol). Submode~1 is evaluated whenever $|T_{\mathrm{gap}}| > 6 + \lceil U(W+5)/8 \rceil$, guaranteeing that ULEB128 continuation overhead (up to 80 bits for an adversarial 64-bit gap) can never exceed fixed-width $W$-bit keys.
+\end{itemize}
+
+For \texttt{DELTA\_UPDATE} (\texttt{encode\_delta\_table}), we form the sorted symmetric change set (excluding $\mathrm{ESC}$, tracked by a dedicated 1-bit flag):
+\begin{equation}
+  \mathcal{D}_b = \bigl\{s \in \mathcal{A}_{b-1} \cup \mathcal{A}_b : l_{b-1}(s) \neq l_b(s)\bigr\},
+  \label{eq:delta_set}
+\end{equation}
+where deleted symbols ($s \in \mathcal{A}_{b-1} \setminus \mathcal{A}_b$) carry $l_b(s) = 0$. Code-length changes $\delta_s = l_b(s) - l_{b-1}(s)$ use the prefix code in Table~\ref{tab:prefix_codes}: 2 bits for $\pm 1$, 3 bits for $\pm 2$, and $2 + b_{\mathrm{len}}$ bits otherwise (6 bits for $W=8$, 7 bits for $W \ge 16$).
+
+\begin{lemma}[Why High Singleton Churn Kills \texttt{DELTA\_UPDATE}]
+Let $|\mathcal{A}_{b-1}| = |\mathcal{A}_b| = U$, overlap retention fraction $\rho = |\mathcal{A}_{b-1} \cap \mathcal{A}_b| / U$, and let $\gamma \in [0, 1]$ be the fraction of overlapping symbols whose code length changes. Then
+\begin{equation}
+  |\mathcal{D}_b| = U \bigl(2 - 2\rho + \gamma \rho\bigr).
+  \label{eq:churn}
+\end{equation}
+In particular, whenever $\rho < \frac{1}{2 - \gamma}$ (at most $\rho < 0.5$ even if $\gamma = 0$), $|\mathcal{D}_b| > U$, so \texttt{DELTA\_UPDATE} must serialize \emph{more} symbols than \texttt{FULL\_TABLE} (and up to $2U$ symbols as $\rho \to 0$) because both deletions and insertions must be transmitted.
+\end{lemma}
+
+\begin{IEEEproof}
+Partition $\mathcal{D}_b$ into three disjoint sets: deletions $\mathcal{A}_{b-1}\setminus\mathcal{A}_b$ of size $(1-\rho)U$, insertions $\mathcal{A}_b\setminus\mathcal{A}_{b-1}$ of size $(1-\rho)U$, and modified shared keys of size $\gamma\rho U$. Summing yields (\ref{eq:churn}). Setting $2 - 2\rho + \gamma\rho > 1$ directly gives $\rho(2 - \gamma) < 1$.
+\end{IEEEproof}
+
+Lemma~2 completely explains why \texttt{pure\_tdiff} selects \texttt{FULL\_TABLE} on \textbf{100\%} of 16-, 32-, and 64-bit natural-video batches (\texttt{0/0/44}, \texttt{0/0/22}, \texttt{0/0/11}): singleton keys turn over nearly completely between batches ($\rho \ll 0.5$), making $|\mathcal{D}_b| \approx 1.8U$--$1.95U$ (Table~\ref{tab:pure_tdiff}: e.g., \texttt{natur\_nordlys} 64b has $U = 21{,}165.6$ and mean changed symbols $= 37{,}513.6 \approx 1.77U$!).
+
+\subsection{KL-Divergence-Optimal Three-Way Mode Selector}
+Let $B(h_b, \mathcal{C})$ be the exact payload bit count produced by codebook $\mathcal{C}$ on histogram $h_b$ (including $l_{\mathrm{ESC}} + W$ for escaped occurrences when $\mathrm{ESC} \in \mathcal{C}$). Using the previous codebook $\mathcal{C}_{b-1}$ instead of the new candidate $\mathcal{C}_b$ incurs an extra per-word cross-entropy penalty equal to the difference in Kullback--Leibler divergences \cite{cover2006}:
+\begin{equation}
+  \frac{B(h_b, \mathcal{C}_{b-1}) - B(h_b, \mathcal{C}_b)}{N}
+  = D_{\mathrm{KL}}(\hat{p}_b \| q_{b-1}) - D_{\mathrm{KL}}(\hat{p}_b \| q_b),
+  \label{eq:kl_gap}
+\end{equation}
+where $q(s) = 2^{-l(s)}$ is the dyadic code distribution (summing to $1$ by Lemma~1; for escaped words $q(s) = 2^{-(l_{\mathrm{ESC}}+W)}$). For each batch $b \ge 1$, the encoder evaluates three exact byte costs:
+\begin{align}
+  C_{\mathrm{KEEP}}  &= \begin{cases} \lceil B(h_b, \mathcal{C}_{b-1})/8 \rceil, & \mathcal{C}_{b-1}\text{ covers }h_b, \\ +\infty, & \text{otherwise,} \end{cases} \nonumber\\
+  C_{\Delta}         &= |T_{\Delta}| + \lceil B(h_b, \mathcal{C}_b)/8 \rceil, \label{eq:three_way} \\
+  C_{\mathrm{FULL}}  &= |T_{\mathrm{full}}| + \lceil B(h_b, \mathcal{C}_b)/8 \rceil, \nonumber
+\end{align}
+and chooses $m^* = \arg\min\{C_{\mathrm{KEEP}}, C_{\Delta}, C_{\mathrm{FULL}}\}$ (ties broken in favor of \texttt{KEEP\_PREV}, then \texttt{DELTA\_UPDATE}). For $b = 0$, the smaller of $|T_{\Delta}|$ and $|T_{\mathrm{full}}|$ is sent.
+
+\subsection{Binary TCP Protocol (\texttt{DHVB}, 32-Byte Header)}
+Over a localhost TCP socket (\texttt{127.0.0.1}, \texttt{TCP\_NODELAY} enabled), each message carries a 4-byte big-endian length prefix followed by the fixed 32-byte \texttt{DHVB} header (\texttt{>4sIHHBBBBIIII}, Table~\ref{tab:dhvb_header} and Fig.~\ref{fig:packing}B), \texttt{delta\_payload}, and \texttt{compressed\_data}. Compared to the 28-byte single-frame \texttt{DHVF} header \cite{dch2026}, \texttt{DHVB} adds \texttt{bit\_width} (1~B), \texttt{actual\_frames} $m_b$ (1~B), and widens \texttt{delta\_payload\_len} from \texttt{uint16} (max $65{,}535$~B) to \texttt{uint32} (max $4$~GiB) because sparse 64-bit codebooks reach $\approx 250$~KiB on high-entropy batches (e.g., \texttt{natur\_nordlys} 64b averages $106.3$~KiB/batch). End-to-end integrity is checked per batch by comparing \texttt{orig\_crc32} (IEEE 802.3 CRC32 over the concatenation of the $m_b$ original uncompressed frames) against the client's reconstructed frames.
+
+% =========================================================================
+% SECTION VIII: ANOMALY DETECTION UNDER TEMPORAL BATCHING
+% =========================================================================
+\section{Statistical Anomaly Detection Under Temporal Batching}
+
+Because the codec adapts its codebook and wire budget directly to source complexity, sudden visual anomalies (scene cuts, lightning flashes, noise bursts) manifest as simultaneous spikes in table size $d_b = |T_b|$, changed symbol count $c_b = |\mathcal{D}_b|$, and frame-normalized wire bytes $s_b = L_{\mathrm{total}}^{(b)} / m_b$ \cite{cilibrasi2005,dch2026}.
+
+Skipping the cold-start batch $b=0$ when $M > 2$, we compute empirical tail statistics $(\mu_d, \sigma_d)$ of $\{d_b\}_{b=1}^{M-1}$ and $(\mu_c, \sigma_c)$ of $\{c_b\}_{b=1}^{M-1}$ and define adaptive one-sided thresholds:
+\begin{align}
+  T_\Delta &= \max(18.0,\; \mu_d + 0.95\,\sigma_d), \nonumber\\
+  T_c      &= \max(14.0,\; \mu_c + 0.95\,\sigma_c).
+  \label{eq:anom_thresh}
+\end{align}
+For $b \ge 1$, the frame-normalized wire jump ratio is $J_b = s_b / \max(1, s_{b-1})$ (normalizing by $m_b$ prevents partial tail batches from creating false troughs or jumps). A batch $b$ is flagged as a change event if any of the following triggers hold, accumulating additive severity $V_b$:
+\begin{itemize}
+  \item $b = 0$ (initial codebook): $+1.5$;
+  \item $m^*_b = \texttt{FULL\_TABLE}$: $+3.0$;
+  \item $d_b \ge T_\Delta$ and $d_b > 0$: $+d_b / \max(1, \mu_d)$;
+  \item $c_b \ge T_c$ and $c_b > 0$: $+c_b / \max(1, \mu_c)$;
+  \item $J_b \ge 1.45$ and $s_b - s_{b-1} \ge 1200$~B: $+1.4\, J_b$.
+\end{itemize}
+
+\begin{theorem}[Anomaly Contrast Attenuation Under Batching]
+Suppose a single-frame visual impulse occurs at frame $t^*$, residing inside batch $b^* = \lfloor t^* / k \rfloor$ covering frames $[b^* k,\; b^* k + k - 1]$. Let $S_0(k)$ denote the steady-state median wire bytes per frame at batch size $k$, and let $\Delta S(k) = L_{\mathrm{total}}^{(b^*)} - k\, S_0(k)$ denote the total excess wire bytes introduced by the anomaly. Then:
+\begin{enumerate}
+  \item Temporal localization uncertainty widens linearly to $\Delta t = k$ frames, and buffering adds up to $(k-1)/\mathrm{FPS}_{\mathrm{src}}$ seconds of algorithmic latency.
+  \item The peak-to-median per-frame wire contrast ratio is
+  \begin{equation}
+    R(k) = \frac{s_{b^*}}{S_0(k)} = 1 + \frac{\Delta S(k)}{k\, S_0(k)}.
+    \label{eq:rk_exact}
+  \end{equation}
+  \item Under the naive constant-baseline, constant-impulse assumption ($S_0(k) \equiv S_0(1)$ and $\Delta S(k) \equiv \Delta S(1)$), contrast decays hyperbolically:
+  \begin{equation}
+    R_{\mathrm{naive}}(k) = 1 + \frac{R(1) - 1}{k}.
+    \label{eq:rk_naive}
+  \end{equation}
+  Whenever batch compression lowers $S_0(k) < S_0(1)$ faster than $\Delta S(k)$ shrinks---or dictionary churn amplifies $\Delta S(k) > \Delta S(1)$---observed contrast satisfies $R(k) > R_{\mathrm{naive}}(k)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{IEEEproof}
+All $k$ frames in batch $b^*$ share a single TCP packet $L_{\mathrm{total}}^{(b^*)}$, so observing packet telemetry localizes $t^*$ only to $[b^*k, b^*k+k-1]$ (width $k$). Dividing $L_{\mathrm{total}}^{(b^*)} = k S_0(k) + \Delta S(k)$ by $k S_0(k)$ gives (\ref{eq:rk_exact}). Substituting $S_0(k) = S_0(1)$ and $\Delta S(k) = \Delta S(1) = (R(1)-1)S_0(1)$ gives (\ref{eq:rk_naive}). Finally, $R(k) - R_{\mathrm{naive}}(k) = \frac{1}{k}\bigl[\frac{\Delta S(k)}{S_0(k)} - \frac{\Delta S(1)}{S_0(1)}\bigr] > 0$ iff $\Delta S(k)/S_0(k) > \Delta S(1)/S_0(1)$.
+\end{IEEEproof}
+
+Note an important caveat for \texttt{pure\_tdiff} on natural video: because Lemma~2 triggers \texttt{FULL\_TABLE} on every single batch for $W \ge 16$, the static rule $m^*_b = \texttt{FULL\_TABLE}$ flags all batches ($44/44$, $22/22$, $11/11$). Thus at $W \ge 16$ on natural video, anomalies should be detected via continuous wire/entropy ratio $R(k)$ or under \texttt{escape\_tdiff} where \texttt{KEEP\_PREV} restores sparse event firing (e.g., only $6$ events on \texttt{natur\_solnedgang} 16b vs.\ $44$ in \texttt{pure\_tdiff}!).
+
+% =========================================================================
+% SECTION IX: EXPERIMENTAL METHODOLOGY & RESULTS
+% =========================================================================
+\section{Experimental Evaluation and Analysis}
+
+\subsection{Experimental Setup and Benchmark Suite}
+All experiments ran on Windows~11 (Python~3.13.14, NumPy-vectorized packing/unpacking, pure-Python canonical bitstreams) over real localhost TCP sockets (\texttt{127.0.0.1}, \texttt{TCP\_NODELAY}). We evaluate the exact six $128\times 96$ RGB video presets ($N = 36{,}864$~B/frame) loaded dynamically from the companion repository \cite{dch2026}:
+\begin{enumerate}
+  \item \texttt{natur\_nordlys} (Aurora): AI-generated aurora borealis over a Norwegian fjord (continuous subtle texture motion).
+  \item \texttt{natur\_fossefall} (Waterfall): AI-generated forest waterfall (localized turbulent spray, mostly static trees).
+  \item \texttt{natur\_solnedgang} (Sunset): AI-generated ocean sunset with storm clouds and a sharp lightning flash at frame $t = 54$.
+  \item \texttt{dynamisk} (Dynamic): synthetic moving geometry with abrupt scene cuts at frames $t = 30$ and $t = 60$.
+  \item \texttt{rolig} (Calm): synthetic slow, low-entropy motion.
+  \item \texttt{stress} (Stress): synthetic alternating high-entropy uniform noise bursts and frequent scene cuts.
+\end{enumerate}
+
+To guarantee an exact apples-to-apples comparison without partial-batch skew, each primary run streams \textbf{$T = 88$ frames} ($3{,}244{,}032$~B $= 3.09375$~MiB raw), evenly divisible by $1, 2, 4, 8$ ($88, 44, 22, 11$ full batches). We evaluate $3 \text{ variants} \times 6 \text{ presets} \times 4 \text{ widths} = \mathbf{72}$ live TCP sessions with $\alpha = 0.35$: \texttt{pure\_tdiff}, \texttt{escape\_tdiff} ($\tau = 2$), and \texttt{pure\_raw}. An additional 4-run suite (\texttt{tail\_check\_90}) verifies $T = 90$ frames on \texttt{natur\_solnedgang} ($m_{\mathrm{last}} = 2$ for 32- and 64-bit).
+
+\textbf{Lossless Verification:} All 72 primary runs ($251.62$~s total wall time) and all 4 partial-tail runs completed with \textbf{0 CRC32 failures} and exact Kraft sum $K_{\min} = K_{\max} = 1.000000$ in every single batch. Independent unit tests (\texttt{test\_batch\_codec.py}) additionally verify exact hex lane placement, $U = 36{,}864$ Kraft limiting, random high-entropy round-trips, and 19-frame partial-batch TCP streams across all 16 combinations.
+
+\subsection{Total TCP Compression Ratio Across Bit Widths}
+Fig.~\ref{fig:ratios} and Tables~\ref{tab:pure_tdiff}--\ref{tab:escape_tdiff} reveal our central finding: \textbf{multi-frame batching beats 8-bit single-frame DCH on total TCP wire ratio for every single video.} Two cleanly separated regimes emerge:
+
+\subsubsection{Low-Entropy Synthetic Scenes (\texttt{rolig}, \texttt{dynamisk})}
+Breaking the $1.0$~bit/byte prefix floor (Theorem~2, Fig.~\ref{fig:shannon_floor}A) yields monotonic, dramatic improvements all the way to 64-bit ($k=8$):
+\begin{itemize}
+  \item \texttt{rolig} (\texttt{pure\_tdiff}): $6.68\times$ ($1.198$~b/B) at 8b $\to$ $10.77\times$ ($0.743$~b/B) at 16b $\to$ $14.70\times$ ($0.544$~b/B) at 32b $\to$ $\mathbf{16.60\times}$ ($0.482$~b/B total wire, $0.394$~b/B / $20.29\times$ payload-only) at 64b---more than \textbf{$2.49\times$ better} than 8-bit!
+  \item \texttt{dynamisk}: $5.45\times$ ($1.467$~b/B) at 8b $\to$ $8.00\times$ ($1.000$~b/B) at 16b $\to$ $10.48\times$ ($0.763$~b/B) at 32b $\to$ $\mathbf{12.08\times}$ (\texttt{pure\_tdiff}) / $\mathbf{12.19\times}$ (\texttt{escape\_tdiff}, $0.656$~b/B) at 64b.
+\end{itemize}
+In both clips, unique symbols grow modestly ($24.8 \to 621.0$ on \texttt{rolig}; $31.2 \to 586.0$ on \texttt{dynamisk}), keeping 64-bit table overhead bounded at $14.9\%$--$18.0\%$ (Fig.~\ref{fig:alphabet}C).
+
+\subsubsection{Natural Video and Noise Bursts}
+On complex scenes, total TCP wire exhibits a clean U-shaped optimum at \textbf{16-bit} or \textbf{32-bit} (Fig.~\ref{fig:shannon_floor}B):
+\begin{itemize}
+  \item \texttt{natur\_nordlys}: peaks at \textbf{16-bit} ($2.38\times$ pure / $\mathbf{2.43\times}$ escape vs.\ $2.13\times$ at 8b). By 64-bit, $U = 21{,}165.6$ ($91.3\%$ singletons), inflating table share from $0.54\%$ to $65.86\%$ ($1.11$~MiB of $1.69$~MiB wire!) and pulling total ratio down to $1.83\times$.
+  \item \texttt{natur\_fossefall}: peaks at \textbf{32-bit} ($2.67\times$ pure / $\mathbf{2.70\times}$ escape vs.\ $2.40\times$ at 8b) because static forest trees keep $U$ smaller ($7{,}431.9$ at 32b, $13{,}980.5$ at 64b); even 64-bit pure ($2.45\times$) still beats 8-bit!
+  \item \texttt{natur\_solnedgang}: peaks at \textbf{16-bit} ($2.30\times$ pure / $\mathbf{2.42\times}$ escape vs.\ $2.20\times$ at 8b).
+  \item \texttt{stress}: peaks at \textbf{16-bit} ($2.66\times$ pure / $\mathbf{2.75\times}$ escape vs.\ $2.41\times$ at 8b).
+\end{itemize}
+
+\subsubsection{Corpus-Wide Totals and Oracle Adaptation}
+Summing across all six videos ($528$~frames, $19{,}464{,}192$~B $= 18.56$~MiB raw; Table~\ref{tab:stirling_corpus}):
+\begin{itemize}
+  \item Best fixed-width \texttt{pure\_tdiff}: \textbf{32-bit} ($5{,}917{,}786$~B, $3.289\times$, $32.76\%$ table), closely followed by 16-bit ($5{,}943{,}607$~B, $3.275\times$, $8.27\%$ table), versus 8-bit ($6{,}783{,}382$~B, $2.869\times$).
+  \item Best single fixed configuration overall: \textbf{\texttt{escape\_tdiff} at 16-bit} ($5{,}771{,}550$~B, \textbf{$\mathbf{3.372\times}$}, only \textbf{$1.43\%$} table share---saving $1{,}011{,}832$~B or $14.92\%$ vs.\ 8-bit!).
+  \item Oracle per-video best width/variant (16b escape on Aurora/Sunset/Stress, 32b escape on Waterfall, 64b escape on Dynamic, 64b pure on Calm): $5{,}518{,}073$~B (\textbf{$\mathbf{3.527\times}$}, saving $1{,}265{,}309$~B or \textbf{$18.65\%$} vs.\ 8-bit baseline).
+\end{itemize}
+
+\subsection{Empirical Verification of Theorem~4, Stirling Bound, and Theorem~5}
+Table~\ref{tab:stirling_corpus} and Fig.~\ref{fig:mdl_crossover}B empirically confirm our exact singleton crossover inequality (Theorem~5):
+\begin{itemize}
+  \item \textbf{At 16-bit ($k=2$), \texttt{escape\_tdiff} wins on all 6 videos} (by $+0.01\times$ to $+0.12\times$). Removing volatile singletons revives \texttt{KEEP\_PREV} across the three nature videos from \textbf{$0/132$ ($0\%$)} to \textbf{$79/132$ ($59.8\%$)}---specifically $35/44$ on Aurora and $38/44$ on Sunset (Fig.~\ref{fig:mdl_crossover}C)---slashing table overhead from $6.55\%$ and $11.45\%$ down to \textbf{$0.80\%$} ($80.7\%$ and $82.5\%$ table savings vs.\ candidate full tables).
+  \item \textbf{At 64-bit ($k=8$), \texttt{pure\_tdiff} beats \texttt{escape\_tdiff} on all 3 nature videos} by $+0.17\times$ to $+0.20\times$. Sorted gap coding exploits the non-uniform clustering of temporal residuals near \texttt{0x00}/\texttt{0xFF}, paying only $35.16$--$36.98$~bits/key ($40.16$--$41.98$ incl.\ 5-bit length)---$14.2$--$15.9$~bits below the uniform Stirling bound ($51.07$--$51.67$~bits)! Adding $\bar{l}_{\mathrm{sing}} \approx 15.17$~bits gives $C_{\mathrm{pure}} \approx 55.3$--$57.2$~bits $< C_{\mathrm{esc}} \approx 64.9$--$65.8$~bits.
+  \item \textbf{On \texttt{stress} at 64-bit, the exact predicted crossover occurs:} uniform random noise bursts disperse sorted 64-bit keys across $\Sigma_{64}$, pushing gap key cost up to $49.88$~bits/key ($54.88$ incl.\ length, right against the $51.76$-bit Stirling bound). Consequently $C_{\mathrm{pure}} \approx 70.0$~bits $> C_{\mathrm{esc}} \approx 66.7$~bits ($p_{\mathrm{esc}} = 0.155 \Rightarrow -\log_2 p_{\mathrm{esc}} = 2.69$), flipping the winner directly to \texttt{escape\_tdiff} ($2.36\times$ vs.\ $2.21\times$, $+0.15\times$)!
+  \item \textbf{Subtle EMA effect vs.\ single-batch baseline:} Comparing \texttt{ratio\_wire} against \texttt{ratio\_pure\_single} (no EMA, $\alpha = 0$) in \texttt{summary.csv} reveals that while EMA helps at 8-bit on low-churn clips (\texttt{rolig}: $6.68\times$ vs.\ $6.55\times$; \texttt{dynamisk}: $5.45\times$ vs.\ $5.43\times$), on high-churn 16/32/64-bit \texttt{pure\_tdiff} batches that emit \texttt{FULL\_TABLE} anyway, retaining inactive EMA memory words adds slight unamortized table weight (e.g., \texttt{natur\_fossefall} 32b: $2.67\times$ vs.\ $2.70\times$; \texttt{dynamisk} 64b: $12.08\times$ vs.\ $12.59\times$). On \texttt{escape\_tdiff} 16b, by contrast, EMA \emph{strongly beats} single-batch coding across every complex clip (e.g., \texttt{natur\_solnedgang}: $2.42\times$ vs.\ $2.31\times$; \texttt{stress}: $2.75\times$ vs.\ $2.70\times$).
+\end{itemize}
+
+\subsection{Raw Pixel Batching Without Temporal Differencing (\texttt{pure\_raw})}
+Table~\ref{tab:raw_mi} and Fig.~\ref{fig:shannon_floor}C confirm (\ref{eq:total_corr}): even with temporal differencing completely disabled, 8$k$-bit word packing extracts substantial total correlation directly:
+\begin{itemize}
+  \item \texttt{rolig} rises $5.2\times$ from $1.87\times$ (8b) to $\mathbf{9.71\times}$ (64b);
+  \item \texttt{dynamisk} rises $4.3\times$ from $2.23\times$ (8b) to $\mathbf{9.59\times}$ (64b);
+  \item Natural videos peak at \textbf{32-bit}: Waterfall $1.14\times \to \mathbf{1.76\times}$ ($+54\%$), Aurora $1.16\times \to \mathbf{1.50\times}$, Sunset $1.13\times \to \mathbf{1.49\times}$.
+\end{itemize}
+Nevertheless, pairing batching with temporal differencing always dominates \texttt{pure\_raw} across the entire corpus ($3.372\times$ vs.\ $2.219\times$), because modular subtraction decorrelates moving edges and lighting drift before symbol alphabets can explode.
+
+\subsection{Live TCP Throughput (FPS) and Anomaly Detection Resolution}
+Fig.~\ref{fig:throughput_anomaly}A reveals a sharp dichotomy in end-to-end streaming speed (encoding + TCP + decoding):
+\begin{itemize}
+  \item \textbf{Calm/synthetic scenes accelerate dramatically with $W$:} reducing Python loop iterations by $k\times$ (always $N = 36{,}864$ words per batch instead of $kN$!) propels \texttt{rolig} from $47.7$~FPS (8b) to \textbf{$\mathbf{172.0}$~FPS} (64b, $3.6\times$ faster!) and \texttt{dynamisk} from $45.6$ to \textbf{$142.3$~FPS} pure / \textbf{$162.4$~FPS} escape.
+  \item \textbf{Complex scenes slow down in \texttt{pure\_tdiff}, but \texttt{escape\_tdiff} restores real-time speed:} building heaps and sorting $14{,}000$--$21{,}000$ unique 64-bit symbols pulls \texttt{pure\_tdiff} down to $11.6$--$17.4$~FPS (dipping below the $15$~FPS target on Aurora and Sunset). Pruning singletons via \texttt{escape\_tdiff} speeds up complex clips by \textbf{$1.52\times$--$1.89\times$ at 32-bit} and \textbf{$1.69\times$--$2.55\times$ at 64-bit} ($27.1$--$36.9$~FPS, comfortably exceeding $15$~FPS on \emph{every single preset and bit width}!).
+\end{itemize}
+
+For anomaly detection, Table~\ref{tab:anomaly_tail} and Fig.~\ref{fig:throughput_anomaly}B--D directly verify Theorem~6:
+\begin{itemize}
+  \item On \texttt{dynamisk} scene cut $f = 30$, observed contrast drops from $3.81\times$ ($k=1$, $[30]$) to $3.11\times$ ($k=2$, $[30..31]$), $2.12\times$ ($k=4$, $[28..31]$), and $1.64\times$ ($k=8$, $[24..31]$)---consistently \emph{above} naive $1+(R_1-1)/k$ ($2.41\times, 1.70\times, 1.35\times$) because baseline $S_0(k)$ falls from $6.19$ to $2.72$~KiB/frame while excess residual $\Delta S(k)$ stays near $13.8$--$17.7$~KiB. Scene cut $f = 60$ tracks identically ($3.50\times \to 2.87\times \to 2.08\times \to 1.60\times$).
+  \item On \texttt{natur\_solnedgang} lightning flash $f = 54$ (\texttt{escape\_tdiff}), contrast drops from $1.60\times$ ($k=1$) to $1.42\times$ ($k=2$), $1.31\times$ ($k=4$), and $1.14\times$ ($k=8$). Here $\Delta S(k)$ actually \emph{grows} from $9.50$ to $22.70$~KiB (the flash invalidates shared $k$-frame words across the whole batch), yet $k S_0(k)$ grows faster ($15.90 \to 160.64$~KiB), shrinking $R(k)$ toward the background jitter floor.
+\end{itemize}
+
+Finally, Table~\ref{tab:anomaly_tail} confirms exact zero-padded partial tail-batch handling on 90 frames of \texttt{natur\_solnedgang} ($m_{\mathrm{last}} = 2$ for 32b and 64b): ratios closely match the 88-frame runs ($2.20\times, 2.31\times, 2.27\times, 1.90\times$) with \textbf{0 CRC32 failures}.
+
+% =========================================================================
+% SECTION X: COMPLEXITY, LIMITATIONS & CONCLUSION
+% =========================================================================
+\section{Complexity, Practical Design Guidelines, and Conclusion}
+
+\subsection{Asymptotic Time and Space Complexity}
+Per batch of $k$ frames ($N$ word positions, $U \le N$ unique symbols):
+\begin{itemize}
+  \item \textbf{Packing / Unpacking:} $O(k N)$ byte operations (vectorized in NumPy over contiguous arrays).
+  \item \textbf{Histogram \& Huffman Construction:} $O(N + U \log U)$ via sparse sorting/min-heap; Kraft adjustment is $O(U \log U)$ worst case (linear scan per pass over rare/frequent lists).
+  \item \textbf{Encoding / LUT Decoding:} $O(N)$ per batch ($O(N/k)$ symbols per frame!), with $O(L_{\max} - B_{\mathrm{LUT}}) \le 8$ loop iterations only on long codes $l_s > 12$.
+  \item \textbf{Memory:} $O(U + 2^{B_{\mathrm{LUT}}})$ ($4{,}096$ LUT slots for $W \ge 16$), completely independent of the ambient space $2^W$.
+\end{itemize}
+
+\subsection{Limitations and Adaptive Bit-Width Selection}
+Three practical limitations stand out:
+\begin{enumerate}
+  \item \textbf{Fixed-width suboptimality:} No single fixed $W$ maximizes compression across both natural video (optimal at 16/32-bit) and calm graphics/surveillance (optimal at 64-bit).
+  \item \textbf{Latency and anomaly blurring:} At $15$~FPS, $k=8$ adds $7/15 \approx 467$~ms of buffering latency and $8$-frame localization ambiguity.
+  \item \textbf{Uncompressed 64-bit escape literals:} Emitting raw 64-bit literals forfeits small-residual structure in \texttt{escape\_tdiff}. Encoding escaped $W$-bit words with a secondary static byte-wise 8-bit Huffman or Golomb--Rice residual code would capture \emph{both} low table overhead and sub-64-bit singleton cost!
+\end{enumerate}
+
+A simple, low-overhead \emph{adaptive width selector} can bridge the gap between fixed 16-bit ($3.372\times$) and the oracle ($3.527\times$): monitor single-frame residual entropy $\hat{H}_1$ (or pilot 16-bit singleton fraction $U_1/U$). When $\hat{H}_1 < 1.2$~b/B (static/UI/surveillance scenes), select $W = 64$ ($k=8$, $12\times$--$17\times$, $>140$~FPS); when $1.2 \le \hat{H}_1 < 3.3$~b/B with large static background ($U_1/U$ moderate), select $W = 32$; when $\hat{H}_1 \ge 3.0$~b/B or fast sub-100~ms anomaly alerting is required, select $W = 16$ with \texttt{escape\_tdiff} ($2.4\times$--$2.8\times$, $33$--$39$~FPS, $2$-frame localization, and only $0.8\%$--$2.6\%$ table share). Additionally, setting $\alpha = 0$ (disabling inactive EMA memory retention) whenever \texttt{pure\_tdiff} falls into sustained \texttt{FULL\_TABLE} mode immediately avoids redundant inactive table entries.
+
+\subsection{Conclusion}
+We have formulated, proved, and empirically validated Batch Delta-Canonical Huffman coding across 8-, 16-, \mbox{32-,} and 64-bit little-endian byte-lane alphabets. Keeping the exact DCH algorithmic blueprint intact while raising $L_{\max}$ from $15$ to $20$ (Theorem~3) and upgrading the wire header to 32-byte \texttt{DHVB} yields strictly lossless compression (0~CRC32 errors, exact Kraft sum $1.000000$) that beats 8-bit single-frame coding on every tested video. On low-entropy streams, 64-bit batching shatters the $1.0$~bit/byte prefix floor down to $0.482$~bit/byte ($16.60\times$) at $172.0$~FPS. On complex natural video, finite-sample MDL theory (Theorem~4) and our Stirling/singleton crossover law (Theorem~5) pinpoint \textbf{16-bit hybrid \texttt{escape\_tdiff}} as the optimal all-around operating point: it achieves the highest fixed corpus-wide compression ($3.372\times$, $-14.9\%$ bytes vs.\ 8-bit), cuts natural-video codebook traffic below $2.6\%$ via $59.8\%$ \texttt{KEEP\_PREV} reuse, runs at $33$--$82$~FPS in pure Python, and retains sharp 2-frame anomaly localization.
+
+% =========================================================================
+% REFERENCES
+% =========================================================================
+\newpage
+\begin{thebibliography}{14}
+
+\bibitem{shannon1948}
+C.~E. Shannon, ``A mathematical theory of communication,'' \emph{Bell Syst. Tech. J.}, vol.~27, no.~3, pp.~379--423, Jul. 1948.
+
+\bibitem{huffman1952}
+D.~A. Huffman, ``A method for the construction of minimum-redundancy codes,'' \emph{Proc. IRE}, vol.~40, no.~9, pp.~1098--1101, Sep. 1952.
+
+\bibitem{kraft1949}
+L.~G. Kraft, ``A device for quantizing, grouping, and coding amplitude-modulated pulses,'' M.S. thesis, Dept. Elect. Eng., Massachusetts Inst. Technol., Cambridge, MA, USA, 1949.
+
+\bibitem{mcmillan1956}
+B.~McMillan, ``Two inequalities implied by unique decipherability,'' \emph{IRE Trans. Inf. Theory}, vol.~2, no.~4, pp.~115--116, Dec. 1956.
+
+\bibitem{watanabe1960}
+S.~Watanabe, ``Information theoretical analysis of multivariate correlation,'' \emph{IBM J. Res. Dev.}, vol.~4, no.~1, pp.~66--82, Jan. 1960.
+
+\bibitem{schwartz1964}
+E.~S. Schwartz and B.~Kallick, ``Generating a canonical prefix encoding,'' \emph{Commun. ACM}, vol.~7, no.~3, pp.~166--169, Mar. 1964.
+
+\bibitem{rissanen1978}
+J.~Rissanen, ``Modeling by shortest data description,'' \emph{Automatica}, vol.~14, no.~5, pp.~465--471, Sep. 1978.
+
+\bibitem{larmore1990}
+L.~L. Larmore and D.~S. Hirschberg, ``A fast algorithm for optimal length-limited Huffman codes,'' \emph{J. ACM}, vol.~37, no.~3, pp.~464--473, Jul. 1990.
+
+\bibitem{rfc1951}
+P.~Deutsch, ``DEFLATE compressed data format specification version 1.3,'' IETF RFC~1951, May 1996.
+
+\bibitem{moffat1997}
+A.~Moffat and A.~Turpin, ``On the implementation of minimum redundancy prefix codes,'' \emph{IEEE Trans. Commun.}, vol.~45, no.~10, pp.~1200--1207, Oct. 1997.
+
+\bibitem{cilibrasi2005}
+R.~Cilibrasi and P.~M.~B. Vit\'anyi, ``Clustering by compression,'' \emph{IEEE Trans. Inf. Theory}, vol.~51, no.~4, pp.~1523--1545, Apr. 2005.
+
+\bibitem{cover2006}
+T.~M. Cover and J.~A. Thomas, \emph{Elements of Information Theory}, 2nd~ed. Hoboken, NJ, USA: Wiley-Interscience, 2006.
+
+\bibitem{salomon2007}
+D.~Salomon, \emph{Data Compression: The Complete Reference}, 4th~ed. London, U.K.: Springer, 2007.
+
+\bibitem{dch2026}
+Gemini, ``Delta-Canonical Huffman coding (DCH) for lossless video streaming and compression-based anomaly detection,'' IEEE Technical Report, Repository: \url{https://github.com/roblar658/huffmanDeltaAnomalityVideoDetection}, Dec. 2026.
+
+\end{thebibliography}
+
+% =========================================================================
+% ALL TABLES AND FIGURES STRICTLY AFTER REFERENCES
+% =========================================================================
+\clearpage
+
+% --- TABLES PAGE 1: Architecture & Protocol Specifications (Tables I, II, III) ---
+\begin{table*}[t!]
+\centering
+\caption{Summary of Batch Bit-Width Configurations, Coding Bounds, and Finite-Sample Entropy Ceilings ($N = 128 \times 96 \times 3 = 36{,}864$)}
+\label{tab:configs}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}rrlrrrrrrr@{}}
+\toprule
+Width $W$ & $k$ & Byte-Lane Packing & $|\Sigma_W| = 2^W$ & Floor $1/k$ & Max $8k$ & $L_{\max}$ ($b_{\mathrm{len}}$) & Kraft $B = 2^{L_{\max}}$ & $B_{\mathrm{LUT}}$ (slots) & Emp.\ Cap $\hat{H}/k$ \\
+\midrule
+8-bit  & 1 & \texttt{F0[i]} & $256$ & $1.000$~b/B & $8\times$  & 15 (4~b) & $32{,}768$     & 10 ($1{,}024$) & $8.000$~b/B ($1.00\times$) \\
+16-bit & 2 & \texttt{F0[i] | (F1[i]<<8)} & $65{,}536$ & $0.500$~b/B & $16\times$ & 20 (5~b) & $1{,}048{,}576$ & 12 ($4{,}096$) & $7.585$~b/B ($1.05\times$) \\
+32-bit & 4 & \texttt{sum(Fj[i]<<(8*j)), j=0..3} & $4.29 \times 10^{9}$ & $0.250$~b/B & $32\times$ & 20 (5~b) & $1{,}048{,}576$ & 12 ($4{,}096$) & $3.792$~b/B ($2.11\times$) \\
+64-bit & 8 & \texttt{sum(Fj[i]<<(8*j)), j=0..7} & $1.84 \times 10^{19}$ & $0.125$~b/B & $64\times$ & 20 (5~b) & $1{,}048{,}576$ & 12 ($4{,}096$) & $1.896$~b/B ($4.22\times$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t!]
+\centering
+\caption{Fixed 32-Byte Big-Endian \codecap{DHVB} Header Layout (\codecap{>4sIHHBBBBIIII}) Preceded by 4-Byte TCP Frame Length}
+\label{tab:dhvb_header}
+\scriptsize
+\setlength{\tabcolsep}{6.0pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}rrlll@{}}
+\toprule
+Offset & Size & Field Name & Type & Semantics / Bit Layout \\
+\midrule
+0  & 4~B & \texttt{magic}             & \texttt{char[4]} & Protocol identifier \texttt{\char34 DHVB\char34} (Delta Huffman Video Batch) \\
+4  & 4~B & \texttt{batch\_id}         & \texttt{uint32}  & Monotonic zero-based batch sequence index $b \in \{0, \dots, M-1\}$ \\
+8  & 2~B & \texttt{width}             & \texttt{uint16}  & Frame width $w$ in pixels ($128$ in benchmarks) \\
+10 & 2~B & \texttt{height}            & \texttt{uint16}  & Frame height $h$ in pixels ($96$ in benchmarks) \\
+12 & 1~B & \texttt{channels}          & \texttt{uint8}   & Color channels $c$ ($1 =$ grayscale, $3 =$ RGB) \\
+13 & 1~B & \texttt{bit\_width}        & \texttt{uint8}   & Packed symbol bit-width $W \in \{8, 16, 32, 64\}$ \\
+14 & 1~B & \texttt{actual\_frames}    & \texttt{uint8}   & Valid frame count $m_b \in \{1, \dots, W/8\}$ (handles zero-padded tail batches) \\
+15 & 1~B & \texttt{flags}             & \texttt{uint8}   & Bits~$[1{:}0]$: mode ($0{=}$\texttt{KEEP}, $1{=}$\texttt{DELTA}, $2{=}$\texttt{FULL}); bit~$2$: \texttt{temporal\_diff}; bit~$3$: \texttt{escape\_singletons} \\
+16 & 4~B & \texttt{orig\_crc32}       & \texttt{uint32}  & IEEE 802.3 CRC32 over concatenated $m_b$ original uncompressed frames \\
+20 & 4~B & \texttt{delta\_payload\_len}& \texttt{uint32}  & Byte length $|T_b|$ of serialized codebook/delta table (widened from \texttt{uint16} for $W \ge 16$) \\
+24 & 4~B & \texttt{bit\_count}        & \texttt{uint32}  & Exact count of valid encoded payload bits (excluding trailing byte-alignment padding) \\
+28 & 4~B & \texttt{compressed\_len}   & \texttt{uint32}  & Byte length $\lceil \texttt{bit\_count}/8 \rceil$ of \texttt{compressed\_data} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t!]
+\centering
+\caption{Bit-Level Prefix Codes for Symbol Gaps ($g = s_r - s_{r-1} - 1$) and Code-Length Deltas ($\delta = l_b - l_{b-1}$)}
+\label{tab:prefix_codes}
+\scriptsize
+\setlength{\tabcolsep}{6.0pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}llllrl@{}}
+\toprule
+Encoder Primitive & Domain / Condition & Prefix Tag & Value Field & Total Bits & Usage \\
+\midrule
+\texttt{write\_gap\_8bit} & $0 \le g \le 3$   & \texttt{0}   (1~b) & $g$ (2~b)       & 3~b  & $W=8$ \texttt{DELTA} \& gap \texttt{FULL} \\
+\texttt{write\_gap\_8bit} & $4 \le g \le 19$  & \texttt{10}  (2~b) & $g - 4$ (4~b)   & 6~b  & $W=8$ \texttt{DELTA} \& gap \texttt{FULL} \\
+\texttt{write\_gap\_8bit} & $20 \le g \le 255$& \texttt{11}  (2~b) & $g$ (8~b)       & 10~b & $W=8$ \texttt{DELTA} \& gap \texttt{FULL} \\
+\midrule
+\texttt{write\_gap\_sparse} & $0 \le g \le 3$     & \texttt{0}   (1~b) & $g$ (2~b)       & 3~b  & $W \in \{16,32,64\}$ sparse keys \\
+\texttt{write\_gap\_sparse} & $4 \le g \le 19$    & \texttt{10}  (2~b) & $g - 4$ (4~b)   & 6~b  & $W \in \{16,32,64\}$ sparse keys \\
+\texttt{write\_gap\_sparse} & $20 \le g \le 275$  & \texttt{110} (3~b) & $g - 20$ (8~b)  & 11~b & $W \in \{16,32,64\}$ sparse keys \\
+\texttt{write\_gap\_sparse} & $g \ge 276$         & \texttt{111} (3~b) & ULEB128$(g-276)$ & $3 + 8\lceil b/7\rceil$~b & Large sparse gaps (7 payload b/byte) \\
+\midrule
+\texttt{write\_len\_delta} & $\delta = +1$      & \texttt{00}  (2~b) & ---             & 2~b  & Small positive length shift \\
+\texttt{write\_len\_delta} & $\delta = -1$      & \texttt{01}  (2~b) & ---             & 2~b  & Small negative length shift \\
+\texttt{write\_len\_delta} & $\delta = +2$      & \texttt{100} (3~b) & ---             & 3~b  & Medium positive length shift \\
+\texttt{write\_len\_delta} & $\delta = -2$      & \texttt{101} (3~b) & ---             & 3~b  & Medium negative length shift \\
+\texttt{write\_len\_delta} & $|\delta| \ge 3$ or new/del & \texttt{11} (2~b) & $l_b$ ($b_{\mathrm{len}}$~b) & $2+b_{\mathrm{len}}$~b & Direct target length ($0 =$ delete) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\clearpage
+
+% --- TABLES PAGE 2: Pure Batch-DCH & Escape Batch-DCH Complete Telemetry (Tables IV & V) ---
+\begin{table*}[t!]
+\centering
+\caption{Complete Live TCP Telemetry for \codecap{pure\_tdiff} Across All Six Videos (88 Frames, $3{,}244{,}032$~B Raw, $\alpha = 0.35$, 0~CRC32 Errors, $K = 1.000000$)}
+\label{tab:pure_tdiff}
+\scriptsize
+\setlength{\tabcolsep}{4.1pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}lrrrrrrrrrrrrrr@{}}
+\toprule
+Preset & $W$ & $k$ & $\hat{H}$ (b/B) & $\bar{L}/k$ (b/B) & Wire (b/B) & Wire Ratio & Data Ratio & Single$^\dagger$ & Avg $U$ & Max $U$ & Sing.\ \% & Table \% & K / D / F & FPS \\
+\midrule
+\texttt{natur\_nordlys}    &  8 & 1 & 3.671 & 3.732 & 3.760 & 2.13$\times$ & 2.14$\times$ & 2.13$\times$ &    127.5 &    250 & 30.9\% &  0.54\% &  0/84/4  &  37.4 \\
+\texttt{natur\_nordlys}    & \textbf{16} & \textbf{2} & 3.121 & 3.140 & \textbf{3.364} & \textbf{2.38$\times$} & 2.55$\times$ & 2.38$\times$ &  1{,}758.8 &  4{,}463 & 44.8\% &  6.55\% &  0/0/44  &  33.9 \\
+\texttt{natur\_nordlys}    & 32 & 4 & 2.382 & 2.393 & 3.575 & 2.24$\times$ & 3.34$\times$ & 2.24$\times$ & 10{,}384.1 & 16{,}132 & 79.0\% & 32.99\% &  0/0/22  &  15.1 \\
+\texttt{natur\_nordlys}    & 64 & 8 & 1.487 & 1.493 & 4.377 & 1.83$\times$ & 5.36$\times$ & 1.83$\times$ & 21{,}165.6 & 23{,}890 & 91.3\% & 65.86\% &  0/0/11  &  11.8 \\
+\midrule
+\texttt{natur\_fossefall}  &  8 & 1 & 3.252 & 3.304 & 3.335 & 2.40$\times$ & 2.42$\times$ & 2.41$\times$ &    171.8 &    232 & 24.6\% &  0.72\% &  0/64/24 &  34.7 \\
+\texttt{natur\_fossefall}  & 16 & 2 & 2.783 & 2.820 & 3.069 & 2.61$\times$ & 2.84$\times$ & 2.63$\times$ &  1{,}821.9 &  3{,}998 & 62.3\% &  7.97\% &  0/0/44  &  34.2 \\
+\texttt{natur\_fossefall}  & \textbf{32} & \textbf{4} & 2.027 & 2.059 & \textbf{2.991} & \textbf{2.67$\times$} & 3.89$\times$ & 2.70$\times$ &  7{,}431.9 & 13{,}129 & 71.5\% & 31.10\% &  0/0/22  &  21.0 \\
+\texttt{natur\_fossefall}  & 64 & 8 & 1.308 & 1.329 & 3.262 & 2.45$\times$ & 6.02$\times$ & 2.47$\times$ & 13{,}980.5 & 21{,}476 & 77.8\% & 59.24\% &  0/0/11  &  17.4 \\
+\midrule
+\texttt{natur\_solnedgang} &  8 & 1 & 3.586 & 3.619 & 3.643 & 2.20$\times$ & 2.21$\times$ & 2.20$\times$ &    245.9 &    254 &  9.3\% &  0.48\% &  0/82/6  &  34.5 \\
+\texttt{natur\_solnedgang} & \textbf{16} & \textbf{2} & 3.037 & 3.070 & \textbf{3.471} & \textbf{2.30$\times$} & 2.61$\times$ & 2.31$\times$ &  2{,}904.7 &  5{,}019 & 67.5\% & 11.45\% &  0/0/44  &  25.1 \\
+\texttt{natur\_solnedgang} & 32 & 4 & 2.240 & 2.253 & 3.525 & 2.27$\times$ & 3.55$\times$ & 2.27$\times$ &  9{,}715.6 & 17{,}111 & 75.9\% & 36.02\% &  0/0/22  &  15.7 \\
+\texttt{natur\_solnedgang} & 64 & 8 & 1.443 & 1.448 & 4.228 & 1.89$\times$ & 5.53$\times$ & 1.89$\times$ & 19{,}522.8 & 25{,}676 & 91.0\% & 65.74\% &  0/0/11  &  11.6 \\
+\midrule
+\texttt{dynamisk}          &  8 & 1 & 0.850 & 1.455 & 1.467 & 5.45$\times$ & 5.50$\times$ & 5.43$\times$ &     31.2 &     45 &  0.5\% &  0.31\% &  2/86/0  &  45.6 \\
+\texttt{dynamisk}          & 16 & 2 & 0.747 & 0.980 & 1.000 & 8.00$\times$ & 8.17$\times$ & 8.15$\times$ &     76.9 &    140 &  2.3\% &  1.66\% &  0/32/12 &  76.4 \\
+\texttt{dynamisk}          & 32 & 4 & 0.647 & 0.720 & 0.763 & 10.48$\times$ & 11.10$\times$ & 10.74$\times$ &   207.5 &    350 &  4.4\% &  5.36\% &  0/4/18  & 131.5 \\
+\texttt{dynamisk}          & \textbf{64} & \textbf{8} & 0.540 & 0.563 & \textbf{0.662} & \textbf{12.08$\times$} & 14.21$\times$ & 12.59$\times$ & 586.0 & 945 &  8.2\% & 14.88\% &  0/0/11  & 142.3 \\
+\midrule
+\texttt{rolig}             &  8 & 1 & 0.438 & 1.188 & 1.198 & 6.68$\times$ & 6.73$\times$ & 6.55$\times$ &     24.8 &     34 &  1.5\% &  0.26\% & 19/69/0  &  47.7 \\
+\texttt{rolig}             & 16 & 2 & 0.429 & 0.728 & 0.743 & 10.77$\times$ & 10.99$\times$ & 10.78$\times$ &    63.4 &     85 &  6.5\% &  1.54\% &  0/40/4  &  80.1 \\
+\texttt{rolig}             & 32 & 4 & 0.410 & 0.510 & 0.544 & 14.70$\times$ & 15.69$\times$ & 14.86$\times$ &   185.8 &    237 & 13.8\% &  5.98\% &  0/5/17  & 140.2 \\
+\texttt{rolig}             & \textbf{64} & \textbf{8} & 0.368 & 0.394 & \textbf{0.482} & \textbf{16.60$\times$} & 20.29$\times$ & 16.88$\times$ & 621.0 & 730 & 22.5\% & 18.00\% &  0/0/11  & 172.0 \\
+\midrule
+\texttt{stress}            &  8 & 1 & 2.886 & 3.312 & 3.325 & 2.41$\times$ & 2.42$\times$ & 2.41$\times$ &     88.3 &    256 &  0.6\% &  0.20\% & 23/57/8  &  38.8 \\
+\texttt{stress}            & \textbf{16} & \textbf{2} & 2.513 & 2.686 & \textbf{3.011} & \textbf{2.66$\times$} & 2.98$\times$ & 2.70$\times$ &  2{,}641.6 &  8{,}453 & 19.0\% & 10.69\% &  1/20/23 &  26.8 \\
+\texttt{stress}            & 32 & 4 & 1.800 & 1.866 & 3.196 & 2.50$\times$ & 4.29$\times$ & 2.54$\times$ &  9{,}235.2 & \textbf{33{,}193}$^\star$ & 34.3\% & 41.55\% &  0/2/20  &  16.2 \\
+\texttt{stress}            & 64 & 8 & 1.136 & 1.160 & 3.616 & 2.21$\times$ & 6.90$\times$ & 2.24$\times$ & 13{,}192.3 & \textbf{36{,}648}$^\star$ & 43.3\% & 67.90\% &  0/0/11  &  15.7 \\
+\bottomrule
+\multicolumn{15}{l}{\tiny $^\dagger$Baseline: independent single-batch full-table Huffman without EMA ($\alpha = 0$). \quad $^\star$Exceeds $2^{15} = 32{,}768$, empirically proving Theorem~3 requires $L_{\max} \ge 16$.}
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t!]
+\centering
+\caption{Complete Live TCP Telemetry for Hybrid \codecap{escape\_tdiff} ($\tau = 2$) and Direct Comparison Against \codecap{pure\_tdiff} (88 Frames, 0~CRC32 Errors)}
+\label{tab:escape_tdiff}
+\scriptsize
+\setlength{\tabcolsep}{4.6pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+Preset & $W$ & Wire (B) & Table (B) & Wire (b/B) & Wire Ratio & $\Delta$ vs.\ Pure & Data Ratio & Tbl Saved \% & Table \% & K / D / F & FPS & Speedup \\
+\midrule
+\texttt{natur\_nordlys}    &  8 & 1{,}520{,}653 &   1{,}675 & 3.750 & 2.13$\times$ & $+$0.01$\times$ & 2.14$\times$ & 78.9\% &  0.11\% & 62/22/4  &  36.6 & 0.98$\times$ \\
+\texttt{natur\_nordlys}    & \textbf{16} & 1{,}335{,}522 &  10{,}645 & \textbf{3.293} & \textbf{2.43$\times$} & \textbf{$+$0.05$\times$} & 2.45$\times$ & \textbf{80.7\%} & \textbf{0.80\%} & \textbf{35/7/2} & 35.8 & 1.05$\times$ \\
+\texttt{natur\_nordlys}    & 32 & 1{,}469{,}642 &  89{,}774 & 3.624 & 2.21$\times$ & $-$0.03$\times$ & 2.35$\times$ &  0.8\% &  6.11\% &  0/8/14  &  27.0 & 1.78$\times$ \\
+\texttt{natur\_nordlys}    & 64 & 1{,}987{,}215 &  80{,}519 & 4.901 & 1.63$\times$ & $-$0.20$\times$ & 1.70$\times$ &  0.0\% &  4.05\% &  0/0/11  &  27.1 & \textbf{2.30$\times$} \\
+\midrule
+\texttt{natur\_fossefall}  &  8 & 1{,}349{,}824 &   4{,}553 & 3.329 & 2.40$\times$ & $+$0.00$\times$ & 2.42$\times$ & 58.6\% &  0.34\% & 41/36/11 &  35.3 & 1.02$\times$ \\
+\texttt{natur\_fossefall}  & 16 & 1{,}212{,}849 &  31{,}387 & 2.991 & 2.67$\times$ & \textbf{$+$0.07$\times$} & 2.75$\times$ & 23.9\% &  2.59\% &  6/34/4  &  39.1 & 1.14$\times$ \\
+\texttt{natur\_fossefall}  & \textbf{32} & 1{,}203{,}410 &  96{,}818 & \textbf{2.968} & \textbf{2.70$\times$} & \textbf{$+$0.02$\times$} & 2.93$\times$ &  0.0\% &  8.05\% &  0/0/22  &  31.9 & 1.52$\times$ \\
+\texttt{natur\_fossefall}  & 64 & 1{,}440{,}829 & 155{,}046 & 3.553 & 2.25$\times$ & $-$0.20$\times$ & 2.52$\times$ &  0.0\% & 10.76\% &  0/0/11  &  29.5 & \textbf{1.69$\times$} \\
+\midrule
+\texttt{natur\_solnedgang} &  8 & 1{,}476{,}274 &   1{,}477 & 3.641 & 2.20$\times$ & $+$0.00$\times$ & 2.20$\times$ & 87.0\% &  0.10\% & 75/7/6   &  34.4 & 0.99$\times$ \\
+\texttt{natur\_solnedgang} & \textbf{16} & 1{,}339{,}298 &  10{,}658 & \textbf{3.303} & \textbf{2.42$\times$} & \textbf{$+$0.12$\times$} & 2.44$\times$ & \textbf{82.5\%} & \textbf{0.80\%} & \textbf{38/0/6} & 34.5 & 1.37$\times$ \\
+\texttt{natur\_solnedgang} & 32 & 1{,}380{,}681 &  86{,}447 & 3.405 & 2.35$\times$ & \textbf{$+$0.08$\times$} & 2.51$\times$ & 11.5\% &  6.26\% &  2/14/6  &  29.8 & 1.89$\times$ \\
+\texttt{natur\_solnedgang} & 64 & 1{,}879{,}129 &  89{,}487 & 4.634 & 1.73$\times$ & $-$0.17$\times$ & 1.81$\times$ &  0.0\% &  4.76\% &  0/0/11  &  29.5 & \textbf{2.55$\times$} \\
+\midrule
+\texttt{dynamisk}          &  8 &   594{,}822 &   1{,}811 & 1.467 & 5.45$\times$ & $+$0.00$\times$ & 5.50$\times$ & 83.5\% &  0.30\% &  2/86/0  &  47.8 & 1.05$\times$ \\
+\texttt{dynamisk}          & 16 &   404{,}660 &   6{,}059 & 0.998 & 8.02$\times$ & $+$0.01$\times$ & 8.17$\times$ & 20.3\% &  1.50\% &  0/35/9  &  76.8 & 1.01$\times$ \\
+\texttt{dynamisk}          & 32 &   307{,}780 &  14{,}502 & 0.759 & 10.54$\times$ & $+$0.06$\times$ & 11.09$\times$ &  4.3\% &  4.71\% &  0/6/16  & 142.7 & 1.09$\times$ \\
+\texttt{dynamisk}          & \textbf{64} &   266{,}049 &  33{,}426 & \textbf{0.656} & \textbf{12.19$\times$} & \textbf{$+$0.11$\times$} & 13.97$\times$ &  0.0\% & 12.56\% &  0/0/11  & 162.4 & 1.14$\times$ \\
+\midrule
+\texttt{rolig}             &  8 &   485{,}969 &   1{,}302 & 1.198 & 6.68$\times$ & $-$0.00$\times$ & 6.73$\times$ & 87.1\% &  0.27\% & 18/70/0  &  48.5 & 1.02$\times$ \\
+\texttt{rolig}             & 16 &   300{,}877 &   3{,}890 & 0.742 & 10.78$\times$ & $+$0.01$\times$ & 10.98$\times$ & 33.7\% &  1.29\% &  5/36/3  &  82.4 & 1.03$\times$ \\
+\texttt{rolig}             & 32 &   220{,}247 &  11{,}256 & 0.543 & 14.73$\times$ & $+$0.03$\times$ & 15.57$\times$ &  5.2\% &  5.11\% &  0/7/15  & 144.9 & 1.03$\times$ \\
+\texttt{rolig}             & \textbf{64} &   198{,}255 &  27{,}931 & \textbf{0.489} & \textbf{16.36$\times$} & $-$0.23$\times$ & 19.09$\times$ &  0.0\% & 14.09\% &  0/0/11  & 166.6 & 0.97$\times$ \\
+\midrule
+\texttt{stress}            &  8 & 1{,}347{,}232 &   2{,}569 & 3.322 & 2.41$\times$ & $+$0.00$\times$ & 2.42$\times$ & 77.0\% &  0.19\% & 21/59/8  &  37.0 & 0.95$\times$ \\
+\texttt{stress}            & \textbf{16} & 1{,}178{,}344 &  20{,}074 & \textbf{2.906} & \textbf{2.75$\times$} & \textbf{$+$0.10$\times$} & 2.80$\times$ & \textbf{76.4\%} &  1.70\% & 11/16/17 &  32.9 & 1.23$\times$ \\
+\texttt{stress}            & 32 & 1{,}212{,}421 &  99{,}052 & 2.990 & 2.68$\times$ & \textbf{$+$0.17$\times$} & 2.92$\times$ &  0.1\% &  8.17\% &  0/2/20  &  30.2 & 1.86$\times$ \\
+\texttt{stress}            & 64 & 1{,}374{,}152 & 110{,}616 & 3.389 & 2.36$\times$ & \textbf{$+$0.15$\times$} & 2.57$\times$ &  0.0\% &  8.05\% &  0/0/11  &  36.9 & \textbf{2.35$\times$} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\clearpage
+
+% --- TABLES PAGE 3: Raw Pixels, Stirling/Corpus, Anomaly & Tail Check (Tables VI, VII, VIII) ---
+\begin{table*}[t!]
+\centering
+\caption{Raw Pixel Batching Without Temporal Differencing (\codecap{pure\_raw}, 88 Frames, 0~CRC32 Errors) and Per-Byte Entropy Drop $\Delta\hat{H}_k = \hat{H}_1 - \hat{H}_k/k$}
+\label{tab:raw_mi}
+\scriptsize
+\setlength{\tabcolsep}{4.6pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+Preset & \multicolumn{4}{c}{Total TCP Wire Ratio (\texttt{pure\_raw})} & \multicolumn{4}{c}{Empirical Entropy $\hat{H}_{\mathrm{b/B}}$ [b/B]} & $\Delta\hat{H}_8$ & Max $U$ (64b) & 64b Tbl \% \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+ & 8b & 16b & 32b & 64b & 8b & 16b & 32b & 64b & (b/B) & (cap 36{,}864) & (wire share) \\
+\midrule
+\texttt{natur\_nordlys}    & 1.16$\times$ & 1.45$\times$ & \textbf{1.50$\times$} & 1.41$\times$ & 6.842 & 4.885 & 3.014 & 1.642 & 5.201 & 25{,}487 & 70.97\% \\
+\texttt{natur\_fossefall}  & 1.14$\times$ & 1.54$\times$ & \textbf{1.76$\times$} & 1.69$\times$ & 6.928 & 4.619 & 2.715 & 1.493 & 5.435 & 22{,}451 & 68.15\% \\
+\texttt{natur\_solnedgang} & 1.13$\times$ & 1.40$\times$ & \textbf{1.49$\times$} & 1.39$\times$ & 7.018 & 5.037 & 3.076 & 1.704$^\dagger$ & 5.313 & 27{,}391 & 70.29\% \\
+\texttt{dynamisk}          & 2.23$\times$ & 4.01$\times$ & 6.60$\times$ & \textbf{9.59$\times$} & 3.516 & 1.944 & 1.148 & 0.718 & 2.798 &    876 & 11.93\% \\
+\texttt{rolig}             & 1.87$\times$ & 3.51$\times$ & 6.21$\times$ & \textbf{9.71$\times$} & 4.235 & 2.240 & 1.234 & 0.715 & 3.520 &    751 & 12.00\% \\
+\texttt{stress}            & 1.67$\times$ & 2.05$\times$ & \textbf{2.07$\times$} & 2.00$\times$ & 4.700 & 3.426 & 2.114 & 1.244 & 3.457 & \textbf{36{,}701}$^\star$ & 68.35\% \\
+\bottomrule
+\multicolumn{12}{l}{\tiny $^\dagger$$89.9\%$ of the absolute white-noise empirical ceiling $\log_2(36{,}864)/8 = 1.896$~b/B (Theorem~4). \quad $^\star$Max $U$ at 32b is also $34{,}634 > 2^{15}$.}
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t!]
+\centering
+\caption{Empirical Verification of Stirling Subset Bound \& 64-Bit Singleton Crossover (Top), and Aggregate 6-Video Corpus Totals ($528$~Frames, $19{,}464{,}192$~B $= 18.56$~{\normalfont\scriptsize MiB} Raw, Bottom)}
+\label{tab:stirling_corpus}
+\scriptsize
+\setlength{\tabcolsep}{4.6pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\multicolumn{11}{c}{\textbf{Part A: 64-Bit Per-Singleton Marginal Bit Cost vs.\ Uniform Stirling Bound (\texttt{pure\_tdiff} vs.\ \texttt{escape\_tdiff})}} \\
+\midrule
+Preset (64-bit) & Avg $U$ & Est.\ $U_1$ & $p_{\mathrm{esc}}$ & Key Cost$^\dagger$ & Stirling & Gap vs.\ Stir. & $C_{\mathrm{pure}}$ (b) & $C_{\mathrm{esc}}$ (b) & Pred.\ Winner & Actual $\Delta$ \\
+\midrule
+\texttt{natur\_nordlys}    & 21{,}165.6 & 19{,}313.6 & 0.524 & 35.16~b & 51.07~b & $-$15.91~b & 55.3 & 64.9 & Pure   & $-$0.20$\times$ (Pure) \\
+\texttt{natur\_fossefall}  & 13{,}980.5 & 10{,}878.2 & 0.295 & 35.76~b & 51.67~b & $-$15.91~b & 55.9 & 65.8 & Pure   & $-$0.20$\times$ (Pure) \\
+\texttt{natur\_solnedgang} & 19{,}522.8 & 17{,}773.6 & 0.482 & 36.98~b & 51.19~b & $-$14.21~b & 57.2 & 65.1 & Pure   & $-$0.17$\times$ (Pure) \\
+\texttt{stress}            & 13{,}192.3 &  5{,}716.2 & 0.155 & \textbf{49.88~b} & 51.76~b & $-$1.88~b  & \textbf{70.0} & \textbf{66.7} & \textbf{Escape} & \textbf{$+$0.15$\times$ (Escape)} \\
+\texttt{dynamisk}$^\ddagger$&    586.0 &     48.1 & 0.001 & 44.59~b & 56.25~b & $-$11.66~b & 64.8 & 73.6 & EMA prune$^\ddagger$ & $+$0.11$\times$ (Escape) \\
+\texttt{rolig}             &    621.0 &    139.8 & 0.004 & 36.21~b & 56.16~b & $-$19.95~b & 56.4 & 72.0 & Pure   & $-$0.23$\times$ (Pure) \\
+\midrule
+\multicolumn{11}{c}{\textbf{Part B: Corpus-Wide Aggregate TCP Wire Bytes Across All 6 Presets ($19{,}464{,}192$~B Raw)}} \\
+\midrule
+Variant & \multicolumn{2}{c}{8-bit ($k=1$)} & \multicolumn{2}{c}{16-bit ($k=2$)} & \multicolumn{2}{c}{32-bit ($k=4$)} & \multicolumn{2}{c}{64-bit ($k=8$)} & \multicolumn{2}{c}{vs.\ 8b Pure Baseline} \\
+\midrule
+\texttt{pure\_tdiff}   & 6{,}783{,}382~B & 2.869$\times$ & 5{,}943{,}607~B & 3.275$\times$ & 5{,}917{,}786~B & \textbf{3.289$\times$} & 6{,}742{,}171~B & 2.887$\times$ & $-$12.76\% & (at 32b) \\
+\texttt{escape\_tdiff} & 6{,}774{,}774~B & 2.873$\times$ & \textbf{5{,}771{,}550~B} & \textbf{3.372$\times$} & 5{,}794{,}181~B & 3.359$\times$ & 7{,}145{,}629~B & 2.724$\times$ & \textbf{$-$14.92\%} & (at 16b) \\
+\texttt{pure\_raw}     & 13{,}626{,}624~B & 1.428$\times$ & 9{,}961{,}182~B & 1.954$\times$ & 8{,}769{,}923~B & \textbf{2.219$\times$} & 8{,}842{,}575~B & 2.201$\times$ & $+$29.29\% & (no $\Delta F$) \\
+Oracle per-video       & \multicolumn{8}{c}{16b esc (Aurora/Sunset/Stress) + 32b esc (Waterfall) + 64b esc (Dynamic) + 64b pure (Calm) $= \mathbf{5{,}518{,}073}$~B} & \textbf{$-$18.65\%} & (\textbf{3.527$\times$}) \\
+\bottomrule
+\multicolumn{11}{l}{\tiny $^\dagger$Mean table bits per unique symbol minus the 5-bit length field. \quad $^\ddagger$On \texttt{dynamisk} 64b, dropping inactive EMA words ($h_b=0, w_b<4$) saves $6{,}535$~B of table vs.\ $+4{,}030$~B data ($-2{,}505$~B net).}
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t!]
+\centering
+\caption{Empirical Verification of Anomaly Contrast Attenuation (Theorem~6, Left) and 90-Frame Partial Tail-Batch Integrity Check (Right)}
+\label{tab:anomaly_tail}
+\scriptsize
+\setlength{\tabcolsep}{4.3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrllrrrr||rrrrr@{}}
+\toprule
+\multicolumn{8}{c||}{\textbf{Anomaly Peak-to-Median Wire Contrast $R(k)$}} & \multicolumn{5}{c}{\textbf{\texttt{tail\_check\_90} (\texttt{natur\_solnedgang}, 90 Frames)}} \\
+\midrule
+Event & $W$ & Batch & Peak & Med $S_0$ & $\Delta S(k)$ & Obs.\ $R(k)$ & Naive & $W$ & Batches & Last $m$ & Wire Ratio & CRC Err \\
+\midrule
+Dynamic $f{=}30$ &  8 & $[30..30]$ & 23.57 &  6.19 & 17.39 & \textbf{3.81$\times$} & 3.81$\times$ &  8 & 90 & 1 & 2.20$\times$ & \textbf{0} \\
+(\texttt{pure\_tdiff}) & 16 & $[30..31]$ & 13.04 &  4.20 & 17.68 & \textbf{3.11$\times$} & 2.41$\times$ & 16 & 45 & 2 & 2.31$\times$ & \textbf{0} \\
+ & 32 & $[28..31]$ &  6.86 &  3.23 & 14.53 & \textbf{2.12$\times$} & 1.70$\times$ & 32 & 23 & \textbf{2} & 2.27$\times$ & \textbf{0} \\
+ & 64 & $[24..31]$ &  4.44 &  2.72 & 13.83 & \textbf{1.64$\times$} & 1.35$\times$ & 64 & 12 & \textbf{2} & 1.90$\times$ & \textbf{0} \\
+\cmidrule{1-8}\cmidrule{9-13}
+Dynamic $f{=}60$ &  8 & $[60..60]$ & 21.64 &  6.19 & 15.45 & \textbf{3.50$\times$} & 3.50$\times$ & \multicolumn{5}{l}{\textbf{Unit Test Suite (\texttt{test\_batch\_codec.py}):}} \\
+(\texttt{pure\_tdiff}) & 16 & $[60..61]$ & 12.05 &  4.20 & 15.70 & \textbf{2.87$\times$} & 2.25$\times$ & \multicolumn{5}{l}{\textbullet~Exact lane placement (8/16/32/64b + tail): \textbf{PASS}} \\
+ & 32 & $[60..63]$ &  6.70 &  3.23 & 13.90 & \textbf{2.08$\times$} & 1.62$\times$ & \multicolumn{5}{l}{\textbullet~Kraft limit $U=36{,}864$, $K=1.000000$: \textbf{PASS}} \\
+ & 64 & $[56..63]$ &  4.35 &  2.72 & 13.08 & \textbf{1.60$\times$} & 1.31$\times$ & \multicolumn{5}{l}{\textbullet~Random high-entropy round-trip: \textbf{PASS}} \\
+\cmidrule{1-8}
+Sunset $f{=}54$ &  8 & $[54..54]$ & 25.39 & 15.90 &  9.50 & \textbf{1.60$\times$} & 1.60$\times$ & \multicolumn{5}{l}{\textbullet~19-frame TCP stream (16 combos): \textbf{PASS}} \\
+(\texttt{escape\_tdiff}) & 16 & $[54..55]$ & 20.34 & 14.37 & 11.95 & \textbf{1.42$\times$} & 1.30$\times$ & \multicolumn{5}{l}{\textbullet~Real nature clip 64-bit round-trip: \textbf{PASS}} \\
+ & 32 & $[52..55]$ & 19.15 & 14.58 & 18.25 & \textbf{1.31$\times$} & 1.15$\times$ & \multicolumn{5}{l}{\textbullet~Full 72-run corpus (251.6~s, TCP): \textbf{0 CRC err}} \\
+ & 64 & $[48..55]$ & 22.91 & 20.08 & 22.70 & \textbf{1.14$\times$} & 1.07$\times$ & \multicolumn{5}{l}{\textbullet~Total verified frames: \textbf{6{,}696}+ frames} \\
+\bottomrule
+\multicolumn{13}{l}{\tiny Note: Peak, Median $S_0$, and excess $\Delta S(k) = k(\text{Peak} - S_0)$ are in KiB ($1{,}024$~B). Naive $= 1 + (R(1) - 1)/k$.}
+\end{tabular}
+\end{table*}
+
+\clearpage
+
+% --- FIGURES PAGE 1: Fig. 1 & Fig. 2 ---
+\begin{figure*}[t!]
+  \centering
+  \framedfig[0.985\textwidth]{results/charts_en/01_bit_lane_packing_and_protocol.png}
+  \caption{Batch Delta-Canonical Huffman (Batch-DCH) architecture. \textbf{(A)} Little-endian byte-lane packing $w_i = \sum_{j=0}^{k-1}(F_j[i] \ll 8j)$ for 8-, 16-, 32-, and 64-bit symbol widths, including zero-padding of unused upper byte lanes on partial tail batches ($m < k$). \textbf{(B)} Length-prefixed TCP framing carrying the fixed 32-byte big-endian \texttt{DHVB} header (with \texttt{uint32} \texttt{delta\_payload\_len} to accommodate sparse 32/64-bit tables $>64$~KiB) and the seven-stage lossless streaming pipeline.}
+  \label{fig:packing}
+\end{figure*}
+
+\begin{figure*}[t!]
+  \centering
+  \framedfig[0.985\textwidth]{results/charts_en/02_compression_ratio_8_16_32_64.png}
+  \caption{End-to-end compression ratios across all six videos (88 frames, $128\times 96$ RGB, temporal diff, 0~CRC32 errors). \textbf{(A)} Total TCP wire ratio for \texttt{pure\_tdiff} (header + table + payload). \textbf{(B)} Total TCP wire ratio for hybrid \texttt{escape\_tdiff} ($\tau = 2$). \textbf{(C)} Payload-only ratio excluding codebook tables, illustrating the dramatic empirical entropy illusion on natural video and \texttt{stress} at 32- and 64-bit (e.g., Aurora $5.36\times$ payload vs.\ $1.83\times$ total wire).}
+  \label{fig:ratios}
+\end{figure*}
+
+\clearpage
+
+% --- FIGURES PAGE 2: Fig. 3 & Fig. 4 ---
+\begin{figure*}[t!]
+  \centering
+  \framedfig[0.985\textwidth]{results/charts_en/03_alphabet_explosion_and_overhead.png}
+  \caption{Curse of dimensionality and codebook overhead in \texttt{pure\_tdiff}. \textbf{(A)} Unique $8k$-bit symbols per batch (log scale). Peak noise batches on \texttt{stress} hit $33{,}193$ (32-bit) and $36{,}648$ (64-bit), directly breaching the $2^{15} = 32{,}768$ feasibility limit of 15-bit Huffman codes (Theorem~3). \textbf{(B)} Fraction of unique words occurring only once (singletons), surging to $91.3\%$ on Aurora and $91.0\%$ on Sunset at 64-bit. \textbf{(C)} Stacked TCP wire breakdown (MiB) comparing Sunset (table explosion to $65.7\%$) against Calm (total drops monotonically from $0.46$ to $0.19$~MiB).}
+  \label{fig:alphabet}
+\end{figure*}
+
+\begin{figure*}[t!]
+  \centering
+  \framedfig[0.985\textwidth]{results/charts_en/04_shannon_floor_and_entropy.png}
+  \caption{Information-theoretic behavior of multi-frame batching. \textbf{(A)} Calm and Dynamic shatter the single-byte $1.0$~bit/byte Huffman floor, tracking the relaxed $1/k$ floor down to $0.482$ and $0.662$~bit/byte total TCP wire at 64-bit ($0.394$ and $0.563$~bit/byte payload). \textbf{(B)} Zoomed natural-video wire comparison ($2.7$--$5.65$~bit/byte; raw $= 8.0$) showing the clear U-shaped optimum at 16/32-bit and the crossover between \texttt{pure\_tdiff} and \texttt{escape\_tdiff}. \textbf{(C)} Raw-pixel batching (\texttt{pure\_raw}, without temporal diff), capturing Watanabe's total correlation directly ($9.71\times$ on Calm, $9.59\times$ on Dynamic, $1.76\times$ on Waterfall).}
+  \label{fig:shannon_floor}
+\end{figure*}
+
+\clearpage
+
+% --- FIGURES PAGE 3: Fig. 5 & Fig. 6 ---
+\begin{figure*}[t!]
+  \centering
+  \framedfig[0.985\textwidth]{results/charts_en/05_mdl_and_singleton_crossover.png}
+  \caption{Empirical proof of Theorems~4 and~5 and Lemma~2. \textbf{(A)} Finite-sample empirical entropy $\hat{H}_k/k$ falls beneath the hard ceiling $\min(8, \log_2(N)/k) = 1.896$~b/B at $k=8$ (red dashed), while actual MDL wire cost (dotted) climbs back up once singletons dominate. \textbf{(B)} 64-bit per-symbol key cost vs.\ the uniform Stirling bound $\log_2\binom{2^{64}}{U}/U$ (yellow dashes): natural residuals cluster $14.2$--$15.9$~bits below Stirling so $C_{\mathrm{pure}} < C_{\mathrm{esc}}$, whereas uniform noise bursts in \texttt{stress} lift key cost to $49.9$~bits, triggering the exact crossover $C_{\mathrm{pure}} = 70.0 > C_{\mathrm{esc}} = 66.7$~bits. \textbf{(C)} Stacked mode share across the three nature videos: \texttt{escape\_tdiff} revives \texttt{KEEP\_PREV} from $0\%$ to $67.4\%$ (8-bit) and $59.8\%$ (16-bit), slashing table overhead to $0.8\%$--$2.6\%$.}
+  \label{fig:mdl_crossover}
+\end{figure*}
+
+\begin{figure*}[t!]
+  \centering
+  \framedfig[0.985\textwidth]{results/charts_en/06_throughput_and_anomaly_resolution.png}
+  \caption{Live TCP streaming throughput and anomaly detection resolution ($k = 1, 2, 4, 8$). \textbf{(A)} End-to-end effective FPS (bars: \texttt{pure\_tdiff}; white triangles: \texttt{escape\_tdiff}). Calm scenes surge to $172.0$~FPS at 64-bit, while \texttt{escape\_tdiff} speeds up complex 64-bit scenes by $1.69\times$--$2.55\times$ (keeping every run above the $15$~FPS target). \textbf{(B)} Theorem~6 contrast attenuation: observed $R(k)$ exceeds naive constant-baseline $1+(R_1-1)/k$ because $S_0(k)$ drops on Dynamic and $\Delta S(k)$ grows on Sunset. \textbf{(C)} Temporal smearing of scene cuts ($f=30, 60$) on Dynamic (\texttt{pure\_tdiff}). \textbf{(D)} Temporal smearing of the lightning flash ($f=54$) on Sunset (\texttt{escape\_tdiff}).}
+  \label{fig:throughput_anomaly}
+\end{figure*}
+
+\end{document}

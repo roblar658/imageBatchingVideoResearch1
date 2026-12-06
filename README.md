@@ -1,5 +1,7 @@
 # Delta-Canonical Huffman (DCH) — Bilde-Batch-Eksperimenter (8, 16, 32 og 64 bit)
 
+> **IEEE Teknisk Rapport (engelsk, 2 kolonner, 16 sider):** [dch_batch_ieee_paper.pdf](dch_batch_ieee_paper.pdf) | LaTeX-kilde: [dch_batch_ieee_paper.tex](dch_batch_ieee_paper.tex) — forfatter *Gemini, AI made by Google*, med 6 teoremer, 2 lemmaer, komplette bevis, og alle 8 tabeller + 6 figurer etter referansene.
+
 Dette frittstående eksperimentprosjektet utvider Delta-Canonical Huffman-strømmekodeken fra `C:\dev\delta_huffman_video_natur` (som ligger helt urørt) ved å pakke $`k = W / 8`$ påfølgende 8-bits videobilder inn i ett felles $`W`$-bits heltall per piksel-kanal, for $`W \in \{8, 16, 32, 64\}`$.
 
 Selve DCH-arkitekturen er identisk med originalen — temporal differanse modulo 256, eksponentiell glidende gjennomsnitt (EMA) med `stability = 0.35`, lengdebegrenset kanonisk Huffman med eksakt heltalls Kraft-budsjett, 3-veis kostnadsdrevet modusvalg (`KEEP_PREV`, `DELTA_UPDATE`, `FULL_TABLE`), ekte lokal TCP-strømming (`127.0.0.1`, `TCP_NODELAY`), CRC32-verifisering per batch og anomalideteksjon — bortsett fra at symbolene nå er bit-pakkede bilde-batches.
@@ -184,14 +186,18 @@ C:\dev\delta_huffman_video_batch\
 ├── results/
 │   ├── experiment_results.json
 │   ├── summary.csv
-│   └── charts/
-│       ├── 01_compression_ratio_8_16_32_64.png
-│       ├── 02_alphabet_explosion_and_overhead.png
-│       ├── 03_shannon_floor_and_entropy.png
-│       └── 04_throughput_and_anomaly_resolution.png
+│   ├── charts/               # Norske diagrammer (README)
+│   │   ├── 01_compression_ratio_8_16_32_64.png
+│   │   ├── 02_alphabet_explosion_and_overhead.png
+│   │   ├── 03_shannon_floor_and_entropy.png
+│   │   └── 04_throughput_and_anomaly_resolution.png
+│   └── charts_en/            # 6 engelske IEEE-figurer (210 DPI)
+├── dch_batch_ieee_paper.pdf  # 16-siders 2-kolonners IEEE-rapport
+├── dch_batch_ieee_paper.tex  # LaTeX-kilde (kompileres med Tectonic)
 ├── test_batch_codec.py       # Enhets- og TCP-roundtrip-tester (inkl. del-batches)
 ├── run_experiments.py        # Kjører alle 72 eksperimenter + tail_check_90
-├── plot_results.py           # Genererer de 4 diagrammene
+├── plot_results.py           # Genererer de 4 norske diagrammene
+├── plot_results_en.py        # Genererer de 6 engelske IEEE-figurene
 └── README.md
 ```
 
