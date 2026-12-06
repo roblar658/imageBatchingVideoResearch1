@@ -2,6 +2,8 @@
 
 <img width="959" height="563" alt="image" src="https://github.com/user-attachments/assets/bfa63c9b-b10d-4c53-a77a-978c05db978c" />
 
+## IEEE Raport
+
 > **IEEE Teknisk Rapport (engelsk, 2 kolonner, 16 sider):** [dch_batch_ieee_paper.pdf](dch_batch_ieee_paper.pdf) | LaTeX-kilde: [dch_batch_ieee_paper.tex](dch_batch_ieee_paper.tex) — forfatter *Gemini, AI made by Google*, med 6 teoremer, 2 lemmaer, komplette bevis, og alle 8 tabeller + 6 figurer etter referansene.
 
 Dette frittstående eksperimentprosjektet utvider Delta-Canonical Huffman-strømmekodeken fra `C:\dev\delta_huffman_video_natur` (som ligger helt urørt) ved å pakke $`k = W / 8`$ påfølgende 8-bits videobilder inn i ett felles $`W`$-bits heltall per piksel-kanal, for $`W \in \{8, 16, 32, 64\}`$.
